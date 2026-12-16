@@ -73,7 +73,7 @@ correctly and how often it hides a real bug.
 | CI | GitHub Actions |
 | Package manager | npm (commit `package-lock.json`, CI uses `npm ci`) |
 
-## Current state — Steps 0–3 done, Step 4 next (Dec 2026)
+## Current state — Steps 0–4 done, Step 5 next (Dec 2026)
 
 Repo: `hetal306/playwright-toolshop-framework` on GitHub (public), branch `main`, pushed with
 `gh repo create --public --source=. --push` (Dec 2026). CI: `.github/workflows/tests.yml`.
@@ -90,7 +90,7 @@ Repo: `hetal306/playwright-toolshop-framework` on GitHub (public), branch `main`
   `playwright.config.ts`: `testDir ./tests`, fullyParallel, forbidOnly + 2 retries on CI,
   reporters list + html (`open: never`), `baseURL` = `BASE_URL` env or the public site,
   `testIdAttribute: 'data-test'`, trace on first retry, screenshot on failure, project chromium only.
-  `tests/home.spec.ts` (2 tests): title + logo link in the navigation (was the `<h1>`, changed in Step 2)
+  `tests/home.spec.ts` (moved to `tests/ui/` in Step 4; 2 tests): title + logo link in the navigation (was the `<h1>`, changed in Step 2)
   + first product card has a name and a `$0.00` price;
   Sign in link → `/auth/login` + "Login" heading. Stable with `--repeat-each=5`.
   Make-it-fail: wrong h1 text → "Expected/Received" diff; link "Log in" → click times out after 30 s.
@@ -142,11 +142,35 @@ Step 3 done:
   un-awaited assertion still fails the test; a passing one, un-awaited actions, `test.only` and hard
   waits go unnoticed by the runner → lint needed.
 
-## NEXT STEP: Step 4 — first API tests
+Step 4 done:
+- Layout: `tests/ui/` (project `chromium`), `tests/api/` (project `api`: no browser, runs once,
+  `baseURL` = `API_URL` env or https://api.practicesoftwaretesting.com, header `Accept: application/json`),
+  `test-data/accounts.ts` (`demoCustomer`, made-up `unknownUser`). tsconfig `include` + `test-data/**/*.ts`.
+  CI env `API_URL: http://localhost:8091`.
+- `tests/api/types.ts`: interfaces with only the fields read (needed: typed lint rejects the `any` from
+  `response.json()`; cast with `as`). Product ids untyped on purpose.
+- Tests (6): `status.spec.ts` (200, app_name Toolshop, version `^\d+\.\d+$`; `environment` not checked:
+  comes from env); `products.spec.ts` (page 1, 1..per_page items, name non-empty, price > 0; search `q=pliers`
+  → every name matches /pliers/i; no counts: public 50 products, with-bugs 26); `users.spec.ts` (demo customer
+  login → 200, bearer, token, expires_in > 0, `/users/me` email = login email; unknown user → 401
+  `{"error":"Unauthorized"}`; `/users/me` without token → 401 `{"message":"Unauthorized"}`).
+- Stable: api project `--repeat-each=3` (18 runs). Make-it-fail: search /hammer/i → names the first
+  non-matching product; unknown-user status 200 → "Expected 200 Received 401".
 
-Playwright's `request` fixture against the Toolshop API: `GET /status`, product list, `POST /users/login`
-(demo account) → token. API base URL configurable like `BASE_URL` (public: api.practicesoftwaretesting.com,
-Docker: localhost:8091). Show the curl equivalent for each. Compare with REST Assured.
+Toolshop API facts (checked on the public API and in the 2.5 source, Dec 2026):
+- Login `POST /users/login` `{email,password}` → `{access_token, token_type:"bearer", expires_in:300}` (JWT, 5 min).
+- **Lockout:** non-admin accounts are locked after too many failed logins (HTTP 423 "Account locked…").
+  → Failed-login tests use made-up e-mails only, never the shared demo accounts.
+- Demo account profile fields (name, address) can be changed by anyone on the public site → assert e-mail only.
+- `POST /users/login` with `{}` → 401 `{"error":"Invalid login request"}` (not 400/422): not tested yet.
+- The with-bugs API differs from release 2.5 (numeric ids, 0/1 booleans, `stock` exposed, 26 products):
+  NOT a stand-in for 2.5 for API tests.
+- Swagger: `<api>/api/documentation`.
+
+## NEXT STEP: Step 5 — Page Objects + custom fixtures
+
+Page Objects for home/product/cart pages (locators only there), a custom fixture file extending `test`
+so tests receive page objects as parameters (like TestNG @BeforeMethod + PageFactory, but injected).
 
 ## Roadmap
 
@@ -154,7 +178,7 @@ Docker: localhost:8091). Show the curl equivalent for each. Compare with REST As
 1. Playwright + TypeScript setup, first test, HTML report, trace viewer ✅
 2. Toolshop in Docker (own compose file, seeded DB, wait-until-ready) + minimal CI workflow running the tests against it ✅
 3. ESLint + TypeScript type check ✅
-4. First API tests (`request` fixture): status, products, login
+4. First API tests (`request` fixture): status, products, login ✅
 5. Page Objects + custom fixtures
 6. Auth state reuse (`storageState`)
 7. Test data via API (new user per test), then UI
@@ -189,6 +213,7 @@ Docker: localhost:8091). Show the curl equivalent for each. Compare with REST As
 npm ci                        # install exact versions from package-lock.json
 npx playwright install        # browsers for the installed Playwright version
 npm test                      # run all tests
+npx playwright test --project=api   # API tests only (chromium = UI)
 npm run test:ui               # UI mode
 npm run report                # open last HTML report
 npm run typecheck             # tsc --noEmit

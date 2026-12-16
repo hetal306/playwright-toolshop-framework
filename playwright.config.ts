@@ -19,7 +19,16 @@ export default defineConfig({
 
   projects: [
     {
+      name: 'api',
+      testDir: './tests/api',
+      use: {
+        baseURL: process.env.API_URL ?? 'https://api.practicesoftwaretesting.com',
+        extraHTTPHeaders: { Accept: 'application/json' },
+      },
+    },
+    {
       name: 'chromium',
+      testDir: './tests/ui',
       use: { ...devices['Desktop Chrome'] },
     },
   ],

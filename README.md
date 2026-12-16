@@ -9,6 +9,8 @@ testers by Testsmith (Angular UI, Laravel REST API).
 ## What works so far
 
 - UI tests for the home page (shop header, product list, Sign in navigation) in Chromium
+- API tests with Playwright's `request` fixture: status, product list and search, login with a token,
+  rejected logins and missing tokens
 - Toolshop's `data-test` attributes used as test ids (`page.getByTestId('product-name')`)
 - `baseURL` can be changed with the `BASE_URL` environment variable
 - HTML report, plus a screenshot on failure and a trace on retry
@@ -21,8 +23,8 @@ testers by Testsmith (Angular UI, Laravel REST API).
 
 | Where | Toolshop instance | Why |
 | --- | --- | --- |
-| GitHub Actions | Toolshop release 2.5 in Docker (`compose.yaml`) | Own data, reset on every run |
-| Local (Apple Silicon Mac) | Public site practicesoftwaretesting.com | Toolshop's API and UI images are built for amd64 only and crash under Docker's emulation on Apple Silicon |
+| GitHub Actions | Toolshop release 2.5 in Docker (`compose.yaml`): UI `localhost:4200`, API `localhost:8091` | Own data, reset on every run |
+| Local (Apple Silicon Mac) | Public site: UI practicesoftwaretesting.com, API api.practicesoftwaretesting.com | Toolshop's API and UI images are built for amd64 only and crash under Docker's emulation on Apple Silicon |
 
 The public site runs Toolshop's newest code, which is ahead of release 2.5, so tests only rely on what both have.
 
@@ -30,7 +32,7 @@ On an amd64 machine with Docker, Toolshop can also run locally:
 
 ```bash
 npm run toolshop:up                              # start Toolshop and seed the database
-BASE_URL=http://localhost:4200 npm test
+BASE_URL=http://localhost:4200 API_URL=http://localhost:8091 npm test
 npm run toolshop:down
 ```
 
@@ -49,6 +51,8 @@ npx playwright install      # download the browser builds for this Playwright ve
 
 ```bash
 npm test                    # all tests, headless
+npx playwright test --project=api        # API tests only
+npx playwright test --project=chromium   # UI tests only
 npm run test:headed         # watch the browser
 npm run test:ui             # Playwright's UI mode: pick tests, time-travel through each step
 npm run report              # open the last HTML report
@@ -60,13 +64,31 @@ BASE_URL=https://with-bugs.practicesoftwaretesting.com npm test   # another Tool
 A failed test's trace can be opened from the HTML report, or with
 `npx playwright show-trace test-results/<test-folder>/trace.zip`.
 
+`BASE_URL` is the UI address, `API_URL` the API address. Both default to the public site.
+
+## API examples (what the API tests do, by hand)
+
+```bash
+curl https://api.practicesoftwaretesting.com/status
+curl "https://api.practicesoftwaretesting.com/products/search?q=pliers"
+
+# log in with Toolshop's published demo customer, then read the profile with the token
+curl -X POST https://api.practicesoftwaretesting.com/users/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"customer@practicesoftwaretesting.com","password":"welcome01"}'
+curl https://api.practicesoftwaretesting.com/users/me \
+  -H "Accept: application/json" -H "Authorization: Bearer <access_token from the login>"
+```
+
 ## Project structure
 
 ```
 playwright.config.ts   test runner settings: test folder, baseURL, reporters, browsers
 tsconfig.json          TypeScript settings for type checking
 eslint.config.mjs      lint rules: JavaScript, typescript-eslint (type-aware), eslint-plugin-playwright
-tests/                 test files (*.spec.ts)
+tests/ui/              UI tests (Playwright project "chromium")
+tests/api/             API tests (project "api", runs once, no browser) + response types
+test-data/             Toolshop's published demo accounts and made-up users
 compose.yaml           Toolshop in Docker: database, API, nginx, UI
 docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 .github/workflows/     CI pipeline
@@ -78,7 +100,7 @@ docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 - [x] 1. Playwright + TypeScript setup, first test, HTML report, trace viewer
 - [x] 2. Toolshop in Docker in CI, configurable `baseURL`
 - [x] 3. ESLint + TypeScript type check
-- [ ] 4. API tests
+- [x] 4. API tests
 - [ ] 5. Page Objects + custom fixtures
 - [ ] 6. Login state reuse
 - [ ] 7. Test data created through the API
