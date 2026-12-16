@@ -37,14 +37,24 @@ correctly and how often it hides a real bug.
   `testsmith/practice-software-testing-${SPRINT}-api` / `-ui` (+ `-web`, `-cron`, `yobasystems/alpine-mariadb:10.6.11`).
   `SPRINT=sprint5` or `SPRINT=sprint5-with-bugs` picks the version. Local URLs: UI :4200, API :8091.
   Reset + seed DB: `php artisan migrate:fresh --seed` inside the API container.
-- **API/UI images are amd64 only** → emulated on Apple Silicon (slower); native on GitHub Actions runners.
+  Image tag `2.5` = latest (Sep 2026). The UI image runs `ng serve` (dev server, compiles on start);
+  its API URL is hard-wired to `http://localhost:8091`.
+- **Image platforms:** API and UI images are **amd64 only**; Testsmith's `-web` (nginx) image is **arm64 only**;
+  mariadb is multi-arch. We don't use `-web` (see compose below).
+- **License (Testsmith, "All rights reserved"):** running it privately/non-commercially is allowed; publishing a
+  copy or derivative works is not. → Never copy Toolshop files (code, configs) into this public repo; we only
+  pull their published images. **Planted bugs for the AI-agent experiment must stay private** (local clone or
+  the with-bugs version), never committed here.
 
 ## Decisions
 
-- **Run Toolshop in Docker locally and in CI** (decided Dec 2026): fresh seeded DB per run, safe for
-  parallel runs and sharding, stable for visual comparison, lets us switch to the with-bugs version or
-  plant our own bugs. `baseURL` comes from configuration, so the same suite can also run against the
-  public site as a smoke check.
+- **Toolshop in Docker in CI; public site on the Mac** (decided with me, Dec 2026, Step 2). CI: fresh
+  seeded DB per run, safe for parallel runs and sharding, stable for visual comparison, can switch to the
+  with-bugs version. Locally the amd64 images crash under Docker Desktop's QEMU emulation (PHP-FPM:
+  `qemu-x86_64: QEMU internal SIGSEGV`; Angular's esbuild crashes too), Rosetta is not installed on this
+  Mac. Options rejected for now: installing Rosetta, building Toolshop natively from a private clone.
+  Consequence: tests must also be safe on the shared public site (own data per test, no reliance on
+  ids or on demo-account state that others can change).
 - **Design for the AI-agent experiment from the start:** all locators live in Page Objects; assertions
   check what the user should see (texts, totals, states), not only "element exists"; one setting
   switches `sprint5` ↔ `sprint5-with-bugs`. Then a "healed" test that now passes against a real bug
@@ -65,7 +75,8 @@ correctly and how often it hides a real bug.
 
 ## Current state — Steps 0 and 1 done, Step 2 next (Dec 2026)
 
-Repo: `playwright-toolshop-framework`, local only so far (not on GitHub yet), branch `main`.
+Repo: `hetal306/playwright-toolshop-framework` on GitHub (public), branch `main`, pushed with
+`gh repo create --public --source=. --push` (Dec 2026). No CI yet.
 
 - Step 0: git repo with repo-local identity, `.gitignore`, CLAUDE.md, CLAUDE.local.md (git-ignored),
   first README.
@@ -90,17 +101,30 @@ Toolshop facts learned in Step 1:
 - The home page `<h1>` is visually hidden (screen-reader only); `toHaveText` doesn't need visibility.
 - The with-bugs version's home page has **no `<h1>`** → the heading check fails there (expected).
 
-## NEXT STEP: Step 2 — Toolshop in Docker
+Step 2 (in progress — written, **waiting for the first CI run** to prove it):
+- `compose.yaml` (project name `toolshop`): mariadb (healthcheck `mysqladmin ping`, no host port),
+  laravel-api (`testsmith/...-${SPRINT:-sprint5}-api:2.5`, `platform: linux/amd64`, DB env), web
+  (official `nginx:1.30-alpine` + our own `docker/nginx.conf`, port 8091, healthcheck `GET /status`),
+  angular-ui (`...-ui:2.5`, amd64, `ng serve`, `NG_CLI_ANALYTICS=false`, port 4200, healthcheck with
+  `start_period: 15m`). No cron service (only updates order statuses).
+- `docker/nginx.conf`: our own config, every request → `/var/www/public/index.php` via FastCGI on
+  `laravel-api:9000`, buffering off (the live sales feed uses Server-Sent Events).
+- npm scripts: `toolshop:up` (`docker compose up -d --wait --wait-timeout 900` + seed),
+  `toolshop:seed` (`php artisan migrate:fresh --seed --force`), `toolshop:down`.
+- `.github/workflows/tests.yml` (pulled forward from Step 13, minimal): push to main / PR / manual;
+  ubuntu-26.04 (Playwright 1.66 supports it); checkout@v7, setup-node@v7 (Node 26, npm cache), `npm ci`,
+  `toolshop:up`, `playwright install --with-deps chromium`, tests with `BASE_URL=http://localhost:4200`,
+  compose logs on failure, HTML report uploaded (upload-artifact@v7, 14 days).
+- Make-it-fail: `BASE_URL=http://localhost:4200` with Toolshop stopped → `net::ERR_CONNECTION_REFUSED`.
+- README not updated yet for Docker/CI: only after the CI run is green.
 
-Own `compose.yaml` based on Toolshop's `docker-compose.prod.yml` (prebuilt images, `SPRINT` variable),
-seed the DB, wait until UI and API answer, `baseURL` from env pointing at localhost:4200. Check how long
-the amd64 images take under emulation on Apple Silicon.
+## NEXT STEP: finish Step 2 — check the first CI run, then README (Docker in CI, CI badge, license note)
 
 ## Roadmap
 
 0. Git, `.gitignore`, CLAUDE.md, CLAUDE.local.md, README ✅
 1. Playwright + TypeScript setup, first test, HTML report, trace viewer ✅
-2. Toolshop in Docker (own compose file, seeded DB, wait-until-ready), `baseURL` from env
+2. Toolshop in Docker (own compose file, seeded DB, wait-until-ready) + minimal CI workflow running the tests against it
 3. ESLint + TypeScript type check
 4. First API tests (`request` fixture): status, products, login
 5. Page Objects + custom fixtures
@@ -111,7 +135,7 @@ the amd64 images take under emulation on Apple Silicon.
 10. Accessibility checks (axe)
 11. Visual comparison (stable areas, Linux baselines)
 12. Chrome/Firefox/WebKit, parallel workers, retries, trace on first retry
-13. GitHub Actions: Toolshop in Docker, lint, sharding, merged HTML report as artifact
+13. GitHub Actions extended: lint job, all browsers, sharding, merged HTML report as artifact
 14. README polish, green CI, push
 - Later: AI test agents experiment (planted bugs, broken locators, measured repair vs. hidden bug)
 
@@ -142,6 +166,10 @@ npm run report                # open last HTML report
 npm run typecheck             # tsc --noEmit
 npx playwright test --repeat-each=5   # stability check for new tests
 BASE_URL=https://with-bugs.practicesoftwaretesting.com npm test
+npm run toolshop:up           # Toolshop in Docker (amd64 machines / CI only, see Decisions)
+npm run toolshop:down
+gh run list --limit 3         # CI runs
+gh run watch                  # follow the running CI job
 gh auth status                # must show hetal306 as active before a push
 git config --local --list     # repo-only identity
 ```

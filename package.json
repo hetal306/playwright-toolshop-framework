@@ -12,7 +12,10 @@
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
     "report": "playwright show-report",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "toolshop:up": "docker compose up -d --wait --wait-timeout 900 && npm run toolshop:seed",
+    "toolshop:seed": "docker compose exec -T laravel-api php artisan migrate:fresh --seed --force",
+    "toolshop:down": "docker compose down"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
