@@ -73,7 +73,7 @@ correctly and how often it hides a real bug.
 | CI | GitHub Actions |
 | Package manager | npm (commit `package-lock.json`, CI uses `npm ci`) |
 
-## Current state — Steps 0–2 done, Step 3 next (Dec 2026)
+## Current state — Steps 0–3 done, Step 4 next (Dec 2026)
 
 Repo: `hetal306/playwright-toolshop-framework` on GitHub (public), branch `main`, pushed with
 `gh repo create --public --source=. --push` (Dec 2026). CI: `.github/workflows/tests.yml`.
@@ -125,17 +125,35 @@ Step 2 done (first CI run: Toolshop start + seed 39 s, browser install 20 s, who
   Make-it-fail: wrong link name → `toBeVisible` "element(s) not found".
 - README: CI badge, "Where the tests run" table, Toolshop license note.
 
-## NEXT STEP: Step 3 — ESLint + TypeScript type check
+Step 3 done:
+- devDependencies eslint ^10.17.0, @eslint/js ^10.0.1, typescript-eslint ^8.76.0,
+  eslint-plugin-playwright ^2.12.3. Script `lint` = `eslint .`.
+- `eslint.config.mjs` (plain JS on purpose: a `.ts` config needs `jiti` or ESLint's unstable native-TS flag):
+  `defineConfig` from `eslint/config` (`tseslint.config()` is deprecated); ignores report/result folders;
+  `js.configs.recommended` everywhere; `tseslint.configs.recommendedTypeChecked` on `**/*.ts` with
+  `projectService` (uses tsconfig.json, so every linted .ts file must be in its `include`);
+  `playwright.configs['flat/recommended']` on `tests/**/*.ts`. No rule overrides.
+- CI: "Type check" and "Lint" steps right after `npm ci`, before Toolshop starts (fail fast).
+- Make-it-fail (planted together, then reverted): missing `await` on `toHaveURL` + `test.only` +
+  `page.waitForTimeout(2000)` → test run said "1 passed"; lint: 3 errors (no-focused-test,
+  no-floating-promises, missing-playwright-await) + 1 warning (no-wait-for-timeout). `page.goto(42)` →
+  tsc TS2345. Playwright runs tests WITHOUT type checking, so only `npm run typecheck` catches type errors.
+- Finding: Playwright 1.66 waits for pending (un-awaited) `expect`s at the end of a test, so a failing
+  un-awaited assertion still fails the test; a passing one, un-awaited actions, `test.only` and hard
+  waits go unnoticed by the runner → lint needed.
 
-ESLint flat config with typescript-eslint and eslint-plugin-playwright (catches a missing `await`),
-`npm run lint`, type check + lint in CI before the tests.
+## NEXT STEP: Step 4 — first API tests
+
+Playwright's `request` fixture against the Toolshop API: `GET /status`, product list, `POST /users/login`
+(demo account) → token. API base URL configurable like `BASE_URL` (public: api.practicesoftwaretesting.com,
+Docker: localhost:8091). Show the curl equivalent for each. Compare with REST Assured.
 
 ## Roadmap
 
 0. Git, `.gitignore`, CLAUDE.md, CLAUDE.local.md, README ✅
 1. Playwright + TypeScript setup, first test, HTML report, trace viewer ✅
 2. Toolshop in Docker (own compose file, seeded DB, wait-until-ready) + minimal CI workflow running the tests against it ✅
-3. ESLint + TypeScript type check
+3. ESLint + TypeScript type check ✅
 4. First API tests (`request` fixture): status, products, login
 5. Page Objects + custom fixtures
 6. Auth state reuse (`storageState`)
@@ -174,6 +192,7 @@ npm test                      # run all tests
 npm run test:ui               # UI mode
 npm run report                # open last HTML report
 npm run typecheck             # tsc --noEmit
+npm run lint                  # ESLint (type-aware)
 npx playwright test --repeat-each=5   # stability check for new tests
 BASE_URL=https://with-bugs.practicesoftwaretesting.com npm test
 npm run toolshop:up           # Toolshop in Docker (amd64 machines / CI only, see Decisions)

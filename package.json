@@ -15,11 +15,16 @@
     "typecheck": "tsc --noEmit",
     "toolshop:up": "docker compose up -d --wait --wait-timeout 900 && npm run toolshop:seed",
     "toolshop:seed": "docker compose exec -T laravel-api php artisan migrate:fresh --seed --force",
-    "toolshop:down": "docker compose down"
+    "toolshop:down": "docker compose down",
+    "lint": "eslint ."
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
-    "typescript": "~6.0.3"
+    "eslint": "^10.17.0",
+    "eslint-plugin-playwright": "^2.12.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0"
   }
 }

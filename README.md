@@ -12,8 +12,10 @@ testers by Testsmith (Angular UI, Laravel REST API).
 - Toolshop's `data-test` attributes used as test ids (`page.getByTestId('product-name')`)
 - `baseURL` can be changed with the `BASE_URL` environment variable
 - HTML report, plus a screenshot on failure and a trace on retry
-- GitHub Actions: every push starts Toolshop in Docker with a freshly seeded database, runs the tests
-  against it and uploads the HTML report as an artifact
+- ESLint with TypeScript and Playwright rules (missing `await`, forgotten `test.only`, hard waits)
+  and a TypeScript type check
+- GitHub Actions: every push runs the type check and lint, starts Toolshop in Docker with a freshly
+  seeded database, runs the tests against it and uploads the HTML report as an artifact
 
 ## Where the tests run
 
@@ -51,6 +53,7 @@ npm run test:headed         # watch the browser
 npm run test:ui             # Playwright's UI mode: pick tests, time-travel through each step
 npm run report              # open the last HTML report
 npm run typecheck           # TypeScript type check
+npm run lint                # ESLint
 BASE_URL=https://with-bugs.practicesoftwaretesting.com npm test   # another Toolshop instance
 ```
 
@@ -62,6 +65,7 @@ A failed test's trace can be opened from the HTML report, or with
 ```
 playwright.config.ts   test runner settings: test folder, baseURL, reporters, browsers
 tsconfig.json          TypeScript settings for type checking
+eslint.config.mjs      lint rules: JavaScript, typescript-eslint (type-aware), eslint-plugin-playwright
 tests/                 test files (*.spec.ts)
 compose.yaml           Toolshop in Docker: database, API, nginx, UI
 docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
@@ -73,7 +77,7 @@ docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 - [x] 0. Project setup: git, `.gitignore`, project notes
 - [x] 1. Playwright + TypeScript setup, first test, HTML report, trace viewer
 - [x] 2. Toolshop in Docker in CI, configurable `baseURL`
-- [ ] 3. ESLint + TypeScript type check
+- [x] 3. ESLint + TypeScript type check
 - [ ] 4. API tests
 - [ ] 5. Page Objects + custom fixtures
 - [ ] 6. Login state reuse
