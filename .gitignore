@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Playwright output
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Saved login sessions (storageState): contain auth tokens
+playwright/.auth/
+
+# Local settings and secrets
+.env
+*.env
+!.env.example
+
+# Private working notes
+CLAUDE.local.md
+
+# IDE and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
