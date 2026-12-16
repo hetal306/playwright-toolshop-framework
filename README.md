@@ -1,16 +1,36 @@
 # Playwright Toolshop Framework
 
+[![Tests](https://github.com/hetal306/playwright-toolshop-framework/actions/workflows/tests.yml/badge.svg)](https://github.com/hetal306/playwright-toolshop-framework/actions/workflows/tests.yml)
+
 Test automation framework in **Playwright Test + TypeScript** for
-[Toolshop](https://github.com/testsmith-io/practice-software-testing), the open-source practice web shop
-for testers (Angular UI, Laravel REST API).
+[Toolshop](https://github.com/testsmith-io/practice-software-testing), the practice web shop for
+testers by Testsmith (Angular UI, Laravel REST API).
 
 ## What works so far
 
-- UI tests for the home page (shop heading, product list, Sign in navigation), run against the public site
-  in Chromium
+- UI tests for the home page (shop header, product list, Sign in navigation) in Chromium
 - Toolshop's `data-test` attributes used as test ids (`page.getByTestId('product-name')`)
 - `baseURL` can be changed with the `BASE_URL` environment variable
 - HTML report, plus a screenshot on failure and a trace on retry
+- GitHub Actions: every push starts Toolshop in Docker with a freshly seeded database, runs the tests
+  against it and uploads the HTML report as an artifact
+
+## Where the tests run
+
+| Where | Toolshop instance | Why |
+| --- | --- | --- |
+| GitHub Actions | Toolshop release 2.5 in Docker (`compose.yaml`) | Own data, reset on every run |
+| Local (Apple Silicon Mac) | Public site practicesoftwaretesting.com | Toolshop's API and UI images are built for amd64 only and crash under Docker's emulation on Apple Silicon |
+
+The public site runs Toolshop's newest code, which is ahead of release 2.5, so tests only rely on what both have.
+
+On an amd64 machine with Docker, Toolshop can also run locally:
+
+```bash
+npm run toolshop:up                              # start Toolshop and seed the database
+BASE_URL=http://localhost:4200 npm test
+npm run toolshop:down
+```
 
 ## Requirements
 
@@ -34,8 +54,6 @@ npm run typecheck           # TypeScript type check
 BASE_URL=https://with-bugs.practicesoftwaretesting.com npm test   # another Toolshop instance
 ```
 
-Against the "with bugs" version the heading check fails on purpose: that version's home page has no `<h1>`.
-
 A failed test's trace can be opened from the HTML report, or with
 `npx playwright show-trace test-results/<test-folder>/trace.zip`.
 
@@ -45,13 +63,16 @@ A failed test's trace can be opened from the HTML report, or with
 playwright.config.ts   test runner settings: test folder, baseURL, reporters, browsers
 tsconfig.json          TypeScript settings for type checking
 tests/                 test files (*.spec.ts)
+compose.yaml           Toolshop in Docker: database, API, nginx, UI
+docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
+.github/workflows/     CI pipeline
 ```
 
 ## Roadmap
 
 - [x] 0. Project setup: git, `.gitignore`, project notes
 - [x] 1. Playwright + TypeScript setup, first test, HTML report, trace viewer
-- [ ] 2. Toolshop running locally in Docker, configurable `baseURL`
+- [x] 2. Toolshop in Docker in CI, configurable `baseURL`
 - [ ] 3. ESLint + TypeScript type check
 - [ ] 4. API tests
 - [ ] 5. Page Objects + custom fixtures
@@ -70,3 +91,8 @@ tests/                 test files (*.spec.ts)
 ## Test data
 
 Only Toolshop's published demo accounts and made-up data are used. No real personal data.
+
+## About Toolshop
+
+Toolshop is made by [Testsmith](https://github.com/testsmith-io/practice-software-testing) and has its own
+license. This repository contains no Toolshop code: CI pulls Testsmith's published Docker images.

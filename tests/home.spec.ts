@@ -7,7 +7,10 @@ test.describe('Home page', () => {
 
   test('shows the shop with a list of products', async ({ page }) => {
     await expect(page).toHaveTitle(/Practice Software Testing - Toolshop/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Practice Software Testing - Toolshop');
+    // Not the <h1>: the public site runs unreleased code with an <h1> that release 2.5 (Docker, CI) doesn't have.
+    await expect(
+      page.getByRole('navigation').getByRole('link', { name: 'Practice Software Testing - Toolshop' }),
+    ).toBeVisible();
 
     const firstProduct = page.locator('a[data-test^="product-"]').first();
     await expect(firstProduct.getByTestId('product-name')).not.toBeEmpty();

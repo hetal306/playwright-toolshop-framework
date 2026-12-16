@@ -4,7 +4,7 @@ Context for Claude Code. Read this first in every session.
 
 ## What this project is
 
-A test automation framework in **Playwright Test + TypeScript** for **Toolshop**, the open-source
+A test automation framework in **Playwright Test + TypeScript** for **Toolshop**, Testsmith's
 practice web shop for testers (repo `testsmith-io/practice-software-testing`, live at
 practicesoftwaretesting.com). Public GitHub repo, built one small step at a time.
 
@@ -73,10 +73,10 @@ correctly and how often it hides a real bug.
 | CI | GitHub Actions |
 | Package manager | npm (commit `package-lock.json`, CI uses `npm ci`) |
 
-## Current state — Steps 0 and 1 done, Step 2 next (Dec 2026)
+## Current state — Steps 0–2 done, Step 3 next (Dec 2026)
 
 Repo: `hetal306/playwright-toolshop-framework` on GitHub (public), branch `main`, pushed with
-`gh repo create --public --source=. --push` (Dec 2026). No CI yet.
+`gh repo create --public --source=. --push` (Dec 2026). CI: `.github/workflows/tests.yml`.
 
 - Step 0: git repo with repo-local identity, `.gitignore`, CLAUDE.md, CLAUDE.local.md (git-ignored),
   first README.
@@ -90,7 +90,8 @@ Repo: `hetal306/playwright-toolshop-framework` on GitHub (public), branch `main`
   `playwright.config.ts`: `testDir ./tests`, fullyParallel, forbidOnly + 2 retries on CI,
   reporters list + html (`open: never`), `baseURL` = `BASE_URL` env or the public site,
   `testIdAttribute: 'data-test'`, trace on first retry, screenshot on failure, project chromium only.
-  `tests/home.spec.ts` (2 tests): title + h1 text + first product card has a name and a `$0.00` price;
+  `tests/home.spec.ts` (2 tests): title + logo link in the navigation (was the `<h1>`, changed in Step 2)
+  + first product card has a name and a `$0.00` price;
   Sign in link → `/auth/login` + "Login" heading. Stable with `--repeat-each=5`.
   Make-it-fail: wrong h1 text → "Expected/Received" diff; link "Log in" → click times out after 30 s.
 
@@ -98,10 +99,14 @@ Toolshop facts learned in Step 1:
 - Elements carry `data-test="..."` (e.g. `nav-sign-in`, `search-query`, `product-name`, `product-price`,
   `sort`, `pagination-next`); product cards are `a[data-test="product-<ULID>"]`.
 - **Product ids change when the public site is re-seeded** → never hard-code ids; find products by name.
-- The home page `<h1>` is visually hidden (screen-reader only); `toHaveText` doesn't need visibility.
-- The with-bugs version's home page has **no `<h1>`** → the heading check fails there (expected).
+- **The public site runs Toolshop's unreleased `main`** (42 commits ahead of release 2.5 in Dec 2026);
+  Docker (CI) and the with-bugs site run **release 2.5**. Only 2.5-and-newer things may be asserted.
+  Example: the visually hidden home page `<h1>` and the "Bug Hunting" button exist only on the public site.
+  (In Step 1 the with-bugs `<h1>` failure was wrongly read as a bug: it was this version difference.)
+  Cheapest local check against release 2.5: `BASE_URL=https://with-bugs.practicesoftwaretesting.com`
+  (but it has planted bugs, so a failure there is not proof).
 
-Step 2 (in progress — written, **waiting for the first CI run** to prove it):
+Step 2 done (first CI run: Toolshop start + seed 39 s, browser install 20 s, whole job ~1.5 min):
 - `compose.yaml` (project name `toolshop`): mariadb (healthcheck `mysqladmin ping`, no host port),
   laravel-api (`testsmith/...-${SPRINT:-sprint5}-api:2.5`, `platform: linux/amd64`, DB env), web
   (official `nginx:1.30-alpine` + our own `docker/nginx.conf`, port 8091, healthcheck `GET /status`),
@@ -116,15 +121,20 @@ Step 2 (in progress — written, **waiting for the first CI run** to prove it):
   `toolshop:up`, `playwright install --with-deps chromium`, tests with `BASE_URL=http://localhost:4200`,
   compose logs on failure, HTML report uploaded (upload-artifact@v7, 14 days).
 - Make-it-fail: `BASE_URL=http://localhost:4200` with Toolshop stopped → `net::ERR_CONNECTION_REFUSED`.
-- README not updated yet for Docker/CI: only after the CI run is green.
+- First CI run failed on the `<h1>` check (missing in 2.5) → replaced by the navigation logo link.
+  Make-it-fail: wrong link name → `toBeVisible` "element(s) not found".
+- README: CI badge, "Where the tests run" table, Toolshop license note.
 
-## NEXT STEP: finish Step 2 — check the first CI run, then README (Docker in CI, CI badge, license note)
+## NEXT STEP: Step 3 — ESLint + TypeScript type check
+
+ESLint flat config with typescript-eslint and eslint-plugin-playwright (catches a missing `await`),
+`npm run lint`, type check + lint in CI before the tests.
 
 ## Roadmap
 
 0. Git, `.gitignore`, CLAUDE.md, CLAUDE.local.md, README ✅
 1. Playwright + TypeScript setup, first test, HTML report, trace viewer ✅
-2. Toolshop in Docker (own compose file, seeded DB, wait-until-ready) + minimal CI workflow running the tests against it
+2. Toolshop in Docker (own compose file, seeded DB, wait-until-ready) + minimal CI workflow running the tests against it ✅
 3. ESLint + TypeScript type check
 4. First API tests (`request` fixture): status, products, login
 5. Page Objects + custom fixtures
