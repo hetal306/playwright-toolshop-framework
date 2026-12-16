@@ -63,22 +63,43 @@ correctly and how often it hides a real bug.
 | CI | GitHub Actions |
 | Package manager | npm (commit `package-lock.json`, CI uses `npm ci`) |
 
-## Current state — Step 0 done, Step 1 next (Dec 2026)
+## Current state — Steps 0 and 1 done, Step 2 next (Dec 2026)
 
 Repo: `playwright-toolshop-framework`, local only so far (not on GitHub yet), branch `main`.
 
 - Step 0: git repo with repo-local identity, `.gitignore`, CLAUDE.md, CLAUDE.local.md (git-ignored),
   first README.
+- Step 1: `package.json` (`"type": "commonjs"`, `private`, `engines.node >=26`, scripts `test`,
+  `test:headed`, `test:ui`, `report`, `typecheck`); devDependencies @playwright/test ^1.66.0,
+  typescript ~6.0.3 (tilde on purpose: 6.1 would break typescript-eslint), @types/node ^26.
+  Browsers installed: chromium, firefox, webkit (Playwright's own builds, tied to its version).
+  `tsconfig.json`: type check only (`noEmit`; Playwright compiles TS itself), `strict` +
+  `noUncheckedIndexedAccess`, `module: preserve` / `moduleResolution: bundler`, `types: ["node"]`,
+  includes `playwright.config.ts` and `tests/**/*.ts`.
+  `playwright.config.ts`: `testDir ./tests`, fullyParallel, forbidOnly + 2 retries on CI,
+  reporters list + html (`open: never`), `baseURL` = `BASE_URL` env or the public site,
+  `testIdAttribute: 'data-test'`, trace on first retry, screenshot on failure, project chromium only.
+  `tests/home.spec.ts` (2 tests): title + h1 text + first product card has a name and a `$0.00` price;
+  Sign in link → `/auth/login` + "Login" heading. Stable with `--repeat-each=5`.
+  Make-it-fail: wrong h1 text → "Expected/Received" diff; link "Log in" → click times out after 30 s.
 
-## NEXT STEP: Step 1 — Playwright setup and first test
+Toolshop facts learned in Step 1:
+- Elements carry `data-test="..."` (e.g. `nav-sign-in`, `search-query`, `product-name`, `product-price`,
+  `sort`, `pagination-next`); product cards are `a[data-test="product-<ULID>"]`.
+- **Product ids change when the public site is re-seeded** → never hard-code ids; find products by name.
+- The home page `<h1>` is visually hidden (screen-reader only); `toHaveText` doesn't need visibility.
+- The with-bugs version's home page has **no `<h1>`** → the heading check fails there (expected).
 
-Node.js, `npm init`, @playwright/test + browsers, `tsconfig.json`, `playwright.config.ts`, first test
-against the public site, HTML report, trace viewer.
+## NEXT STEP: Step 2 — Toolshop in Docker
+
+Own `compose.yaml` based on Toolshop's `docker-compose.prod.yml` (prebuilt images, `SPRINT` variable),
+seed the DB, wait until UI and API answer, `baseURL` from env pointing at localhost:4200. Check how long
+the amd64 images take under emulation on Apple Silicon.
 
 ## Roadmap
 
 0. Git, `.gitignore`, CLAUDE.md, CLAUDE.local.md, README ✅
-1. Playwright + TypeScript setup, first test, HTML report, trace viewer
+1. Playwright + TypeScript setup, first test, HTML report, trace viewer ✅
 2. Toolshop in Docker (own compose file, seeded DB, wait-until-ready), `baseURL` from env
 3. ESLint + TypeScript type check
 4. First API tests (`request` fixture): status, products, login
@@ -113,6 +134,14 @@ against the public site, HTML report, trace viewer.
 ## Useful commands
 
 ```bash
+npm ci                        # install exact versions from package-lock.json
+npx playwright install        # browsers for the installed Playwright version
+npm test                      # run all tests
+npm run test:ui               # UI mode
+npm run report                # open last HTML report
+npm run typecheck             # tsc --noEmit
+npx playwright test --repeat-each=5   # stability check for new tests
+BASE_URL=https://with-bugs.practicesoftwaretesting.com npm test
 gh auth status                # must show hetal306 as active before a push
 git config --local --list     # repo-only identity
 ```

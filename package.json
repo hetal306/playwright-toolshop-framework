@@ -1,0 +1,22 @@
+{
+  "name": "playwright-toolshop-framework",
+  "version": "0.1.0",
+  "description": "Playwright Test + TypeScript framework for the Toolshop practice web shop",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "typescript": "~6.0.3"
+  }
+}
