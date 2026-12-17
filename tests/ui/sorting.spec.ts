@@ -18,7 +18,8 @@ const priceSorts: SortCase[] = [
 ];
 
 // The checks are retried with toPass() until the re-sorted list is shown. There is no wait for a request:
-// the public site sends the sort as an HTTP QUERY request with a body, release 2.5 as GET /products?sort=...
+// Toolshop sends the sort as an HTTP QUERY request with the criteria in the body, so its URL is the same as
+// the unsorted list's.
 test.describe('Sorting the product list', () => {
   test.beforeEach(async ({ homePage }) => {
     await homePage.open();

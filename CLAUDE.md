@@ -74,7 +74,7 @@ correctly and how often it hides a real bug.
 | CI | GitHub Actions |
 | Package manager | npm (commit `package-lock.json`, CI uses `npm ci`) |
 
-## Current state — Steps 0–8 done, Step 9 next (Dec 2026)
+## Current state — Steps 0–9 done, Step 10 next (Dec 2026)
 
 Repo: `hetal306/playwright-toolshop-framework` on GitHub (public), branch `main`, pushed with
 `gh repo create --public --source=. --push` (Dec 2026). CI: `.github/workflows/tests.yml`.
@@ -282,17 +282,44 @@ Step 8 done (data-driven: a `for` loop over a data table calls `test()` once per
 Toolshop facts for Step 8 (Dec 2026):
 - Sort option labels (same in 2.5 i18n and public): Name (A - Z), Name (Z - A), Price (High - Low),
   Price (Low - High), plus CO₂ Rating options. Values `name,asc` etc. 9 products per page.
-- **Public site sends the sorted product list as an HTTP `QUERY` request** (method QUERY, body) to `/products`;
-  2.5 uses `GET /products?sort=...` → never wait for a specific request, retry the check on the shown list.
+- **The UI loads product lists and searches with HTTP `QUERY`** (RFC method; criteria page/sort/q in the JSON
+  body, URL always bare `/products` or `/products/search`), public site AND 2.5 (`product.service.ts`
+  `query()`, API `Route::match(['QUERY'], ...)`). In Step 8 this was wrongly noted as "2.5 uses GET";
+  corrected in Step 9. → Never wait for a specific request; retry the check on the shown list.
+  The API also still answers `GET /products/search?q=` (used by the API tests).
 - **Search: 2.5 uses `name LIKE %term%`; the public site matches whole words** ("hammer": public 6 without
   Sledgehammer, 2.5 seed 7 with it; "sledge" finds Sledgehammer on public).
 - Login form validation runs in the browser after clicking Login (`submitted`), no request: data-test
   `email-error`, `password-error`. 2.5 validators: email required + format, password required, 3–40 chars.
 
-## NEXT STEP: Step 9 — network mocking
+Step 9 done:
+- `mocks/products.ts` (helpers take `page`; routes on exact URLs `${apiUrl}/products` and
+  `${apiUrl}/products/search`, so local/CI API addresses work): `mockProductList(page, body)` (fulfill with
+  fake JSON), `emptyProductList`, `changeFirstProduct(page, changes)` (`route.fetch()` real answer → change
+  data[0] → `route.fulfill({ response, json })`), `failProductSearch(page, status=500)`, `holdProductList(page)`
+  → `{ isCaught(), release() }` (route waits on a promise, then `route.continue()`).
+- Pages: `HomePage` + noResults, loadingPlaceholders (`.card.skeleton`, no data-test), searchInput, searchButton,
+  searchTerm, searchResultCount, `cardOutOfStock(card)`, `search(term)`.
+- UI `product-list-mocked.spec.ts` (4): empty list → "There are no products found." + 0 cards; changed first
+  product (name, price 1234.5, in_stock false) → card name, "$1234.50" (cards use toFixed(2), no thousands
+  comma), "Out of stock"; search 500 → term "pliers", "0 products found for 'pliers'", no-results, 0 cards
+  (2.5 error handler clears results on purpose); held list → placeholders visible + 0 cards, release →
+  cards, 0 placeholders.
+- Fixed the Step 8 sorting comment (QUERY in both versions).
+- Stable: `--repeat-each=5` (20 runs + setup). Make-it-fail: route URL `/product` (matches nothing, silently)
+  → changed-product test receives "Combination Pliers", empty-list test finds no "no-results"; no search
+  mock → "4 products found". **Found:** the loading test first PASSED with a non-matching route (real API
+  fast, placeholders still caught for a moment) → `isCaught()` + `expect.poll(..., { message })` now fails
+  with "the mock catches the product list request" at the line (a bare awaited promise gave only
+  "Test timeout exceeded" without a line).
+- CORS: fulfilled cross-origin QUERY answers need no extra headers (Playwright handles it; checked on the
+  public site).
 
-`page.route` to fake or change API answers (e.g. an empty product list, a server error, a slow answer) and
-check what the UI shows. Watch out: the public site loads products with HTTP QUERY, 2.5 with GET.
+## NEXT STEP: Step 10 — accessibility checks (axe)
+
+`@axe-core/playwright` (check the latest version online): scan key pages (home, product, login, cart),
+report violations readably. Toolshop likely has real violations: decide with me whether to assert "no
+violations" on chosen rules/regions or record known ones explicitly, so new ones fail.
 
 ## Roadmap
 
@@ -305,7 +332,7 @@ check what the UI shows. Watch out: the public site loads products with HTTP QUE
 6. Auth state reuse (`storageState`) ✅
 7. Test data via API (new user per test), then UI ✅
 8. Data-driven tests (login cases, search, sorting) ✅
-9. Network mocking (`page.route`)
+9. Network mocking (`page.route`) ✅
 10. Accessibility checks (axe)
 11. Visual comparison (stable areas, Linux baselines)
 12. Chrome/Firefox/WebKit, parallel workers, retries, trace on first retry

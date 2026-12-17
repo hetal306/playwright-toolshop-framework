@@ -14,6 +14,10 @@ testers by Testsmith (Angular UI, Laravel REST API).
 - Data-driven tests: one test body runs once per row of a data table (like TestNG's `@DataProvider`):
   sorting the product list (name and price, both directions), login form validation messages, and
   API search terms
+- Network mocking with `page.route()` (`mocks/products.ts`): the UI gets a fake or changed API answer
+  to show states the shared data can't produce on demand: an empty product list, a product that is out
+  of stock with a made-up name and price, a failing search, and the loading placeholders while the
+  product list is held back
 - Page Objects (`pages/`) handed to tests by custom fixtures (`fixtures/pages.ts`): tests ask for
   `homePage`, `productPage`, `cartPage`, `loginPage`, `accountPage`, `profilePage` instead of creating them
 - Login state reuse: a `setup` project registers a fresh made-up customer through the API, logs in once
@@ -122,6 +126,17 @@ for (const { option, direction } of sortCases) {
 }
 ```
 
+Network mocking: change the real API answer before the page sees it:
+
+```ts
+test('a product card shows the name, price and stock state the API sends', async ({ page, homePage }) => {
+  await changeFirstProduct(page, { name: 'Mocked Test Product', price: 1234.5, in_stock: false });
+  await homePage.open();
+  await expect(homePage.cardOutOfStock(homePage.productCards.first())).toHaveText('Out of stock');
+  // ...
+});
+```
+
 ## API examples (what the API tests do, by hand)
 
 ```bash
@@ -150,6 +165,7 @@ fixtures/pages.ts      Page Object fixtures (homePage, cartPage, ...)
 fixtures/data.ts       test data fixtures (registeredCustomer, loggedInCustomer)
 utils/price.ts         price parsing and formatting the way Toolshop shows prices
 utils/sorting.ts       expected sort order for names and prices (sorting tests)
+mocks/products.ts      fake or changed product API answers for UI tests (page.route)
 utils/env.ts           UI and API addresses (BASE_URL, API_URL)
 utils/auth-state.ts    where the saved login is stored
 tests/api/             API tests (project "api", runs once, no browser) + response types
@@ -172,7 +188,7 @@ docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 - [x] 6. Login state reuse
 - [x] 7. Test data created through the API
 - [x] 8. Data-driven tests
-- [ ] 9. Network mocking
+- [x] 9. Network mocking
 - [ ] 10. Accessibility checks (axe)
 - [ ] 11. Visual comparison
 - [ ] 12. Chrome, Firefox and WebKit; parallel runs; retries and traces
