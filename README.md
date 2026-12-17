@@ -8,7 +8,10 @@ testers by Testsmith (Angular UI, Laravel REST API).
 
 ## What works so far
 
-- UI tests for the home page (shop header, product list, Sign in navigation) in Chromium
+- UI tests in Chromium: home page (shop header, product list, Sign in navigation) and the cart
+  (add a product twice, check quantity, price, line total and cart total)
+- Page Objects (`pages/`) handed to tests by custom fixtures (`fixtures/pages.ts`): tests ask for
+  `homePage`, `productPage`, `cartPage`, `loginPage` instead of creating them
 - API tests with Playwright's `request` fixture: status, product list and search, login with a token,
   rejected logins and missing tokens
 - Toolshop's `data-test` attributes used as test ids (`page.getByTestId('product-name')`)
@@ -66,6 +69,23 @@ A failed test's trace can be opened from the HTML report, or with
 
 `BASE_URL` is the UI address, `API_URL` the API address. Both default to the public site.
 
+## Page Objects and fixtures
+
+```ts
+import { test, expect } from '../../fixtures/pages';
+
+test('adding a product twice ...', async ({ homePage, productPage, cartPage }) => {
+  await homePage.open();
+  await homePage.openProduct('Combination Pliers');
+  await productPage.increaseQuantityTo(2);
+  await productPage.addToCart();
+  await expect(productPage.header.cartQuantity).toHaveText('2');
+  // ...
+});
+```
+
+Page Objects hold the locators and actions; the assertions stay in the test, so a test shows what it checks.
+
 ## API examples (what the API tests do, by hand)
 
 ```bash
@@ -87,8 +107,11 @@ playwright.config.ts   test runner settings: test folder, baseURL, reporters, br
 tsconfig.json          TypeScript settings for type checking
 eslint.config.mjs      lint rules: JavaScript, typescript-eslint (type-aware), eslint-plugin-playwright
 tests/ui/              UI tests (Playwright project "chromium")
+pages/                 Page Objects: locators and page actions, no assertions
+fixtures/pages.ts      custom fixtures: `test` that hands Page Objects to the tests
+utils/price.ts         price parsing and formatting the way Toolshop shows prices
 tests/api/             API tests (project "api", runs once, no browser) + response types
-test-data/             Toolshop's published demo accounts and made-up users
+test-data/             Toolshop's published demo accounts, made-up users, product names
 compose.yaml           Toolshop in Docker: database, API, nginx, UI
 docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 .github/workflows/     CI pipeline
@@ -101,7 +124,7 @@ docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 - [x] 2. Toolshop in Docker in CI, configurable `baseURL`
 - [x] 3. ESLint + TypeScript type check
 - [x] 4. API tests
-- [ ] 5. Page Objects + custom fixtures
+- [x] 5. Page Objects + custom fixtures
 - [ ] 6. Login state reuse
 - [ ] 7. Test data created through the API
 - [ ] 8. Data-driven tests

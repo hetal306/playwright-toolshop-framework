@@ -73,7 +73,7 @@ correctly and how often it hides a real bug.
 | CI | GitHub Actions |
 | Package manager | npm (commit `package-lock.json`, CI uses `npm ci`) |
 
-## Current state — Steps 0–4 done, Step 5 next (Dec 2026)
+## Current state — Steps 0–5 done, Step 6 next (Dec 2026)
 
 Repo: `hetal306/playwright-toolshop-framework` on GitHub (public), branch `main`, pushed with
 `gh repo create --public --source=. --push` (Dec 2026). CI: `.github/workflows/tests.yml`.
@@ -167,10 +167,40 @@ Toolshop API facts (checked on the public API and in the 2.5 source, Dec 2026):
   NOT a stand-in for 2.5 for API tests.
 - Swagger: `<api>/api/documentation`.
 
-## NEXT STEP: Step 5 — Page Objects + custom fixtures
+Step 5 done:
+- `pages/`: `components/header.ts` (logo, signInLink, cartLink, cartQuantity), `home-page.ts` (open,
+  productCards, productCard(name), cardName/cardPrice, openProduct), `product-page.ts` (name, unitPrice
+  without "$", quantity, increaseQuantityTo(n) via the + button, addToCart, notification = role alert),
+  `cart-page.ts` (line(productName) → quantity/price/lineTotal, total), `login-page.ts` (heading only).
+  **Rule: Page Objects expose locators + actions, never assertions** (tests show what they check; matters
+  for the AI-healer experiment). All locators live in `pages/`.
+- `fixtures/pages.ts`: `base.extend<Pages>` with homePage/productPage/cartPage/loginPage; re-exports `expect`.
+  UI tests import `test, expect` from `fixtures/pages`, not from `@playwright/test`.
+- `utils/price.ts`: `parsePrice("$1,234.56")`, `formatPrice(28.3) → "$28.30"` (rounds to cents, thousands comma).
+- `test-data/products.ts`: `inStockProduct = 'Combination Pliers'`. tsconfig `include` now `**/*.ts`.
+- `tests/ui/cart.spec.ts`: open product from home → name; read unit price; + to quantity 2 (asserted
+  before adding); add → alert "Product added to shopping cart." + badge "2"; cart line quantity 2,
+  price = unit price, line total = 2 × price, cart total = line total (expected values computed, not hard-coded).
+- Stable: chromium `--repeat-each=5` (15 runs). Make-it-fail: `add-to-basket` in ProductPage → timeout naming
+  `pages/product-page.ts:32`; total × 3 → "Expected $42.45 Received $28.30".
+- Against the with-bugs site: cart test fails at quantity ("Expected 2 Received 1": the + button does
+  nothing — likely a planted bug); API demo-customer login → 401 plain "Unauthorized" while customer2 works
+  (planted bug or someone changed that shared password: cause unknown).
 
-Page Objects for home/product/cart pages (locators only there), a custom fixture file extending `test`
-so tests receive page objects as parameters (like TestNG @BeforeMethod + PageFactory, but injected).
+Toolshop UI facts (public site + 2.5 source, Dec 2026):
+- Guest cart works without login; cart id + quantity in **sessionStorage** → each test's fresh browser
+  context has its own cart (parallel-safe, also on the public site).
+- Cart link `nav-cart` + badge `cart-quantity` only exist once the cart has items. Cart page = `/checkout`
+  (step 1 of 4: Cart, Sign in, Billing Address, Payment).
+- Prices: product page `unit-price` "14.15" (no $); cart `product-price`/`line-price`/`cart-total` "$14.15"
+  (Angular `number:'1.2-2'` → comma for thousands). Cart title cell contains a trailing `&nbsp;`.
+- data-test names used are all present in the 2.5 templates (checked in `sprint5/UI/src/app/**` at tag 2.5).
+
+## NEXT STEP: Step 6 — auth state reuse
+
+A setup project logs in once (API `POST /users/login` or UI) and saves `storageState` to
+`playwright/.auth/` (git-ignored); UI tests that need a logged-in customer reuse it. Mind the shared
+public site: use a demo account read-only, or register a fresh made-up user.
 
 ## Roadmap
 
@@ -179,7 +209,7 @@ so tests receive page objects as parameters (like TestNG @BeforeMethod + PageFac
 2. Toolshop in Docker (own compose file, seeded DB, wait-until-ready) + minimal CI workflow running the tests against it ✅
 3. ESLint + TypeScript type check ✅
 4. First API tests (`request` fixture): status, products, login ✅
-5. Page Objects + custom fixtures
+5. Page Objects + custom fixtures ✅
 6. Auth state reuse (`storageState`)
 7. Test data via API (new user per test), then UI
 8. Data-driven tests (login cases, search, filters, sorting)
