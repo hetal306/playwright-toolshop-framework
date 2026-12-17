@@ -11,7 +11,10 @@ testers by Testsmith (Angular UI, Laravel REST API).
 - UI tests in Chromium: home page (shop header, product list, Sign in navigation) and the cart
   (add a product twice, check quantity, price, line total and cart total)
 - Page Objects (`pages/`) handed to tests by custom fixtures (`fixtures/pages.ts`): tests ask for
-  `homePage`, `productPage`, `cartPage`, `loginPage` instead of creating them
+  `homePage`, `productPage`, `cartPage`, `loginPage`, `accountPage` instead of creating them
+- Login state reuse: a `setup` project registers a fresh made-up customer through the API, logs in once
+  through the login form and saves the browser state (`playwright/.auth/customer.json`, git-ignored);
+  logged-in tests start from it with `test.use({ storageState })`. Guest tests start logged out.
 - API tests with Playwright's `request` fixture: status, product list and search, login with a token,
   rejected logins and missing tokens
 - Toolshop's `data-test` attributes used as test ids (`page.getByTestId('product-name')`)
@@ -110,8 +113,12 @@ tests/ui/              UI tests (Playwright project "chromium")
 pages/                 Page Objects: locators and page actions, no assertions
 fixtures/pages.ts      custom fixtures: `test` that hands Page Objects to the tests
 utils/price.ts         price parsing and formatting the way Toolshop shows prices
+utils/env.ts           UI and API addresses (BASE_URL, API_URL)
+utils/auth-state.ts    where the saved login is stored
 tests/api/             API tests (project "api", runs once, no browser) + response types
-test-data/             Toolshop's published demo accounts, made-up users, product names
+tests/setup/           login setup (project "setup", runs before the UI tests)
+api/                   API helpers used for test data (e.g. register a user)
+test-data/             Toolshop's published demo accounts, made-up users (`newCustomer()`), product names
 compose.yaml           Toolshop in Docker: database, API, nginx, UI
 docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 .github/workflows/     CI pipeline
@@ -125,7 +132,7 @@ docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 - [x] 3. ESLint + TypeScript type check
 - [x] 4. API tests
 - [x] 5. Page Objects + custom fixtures
-- [ ] 6. Login state reuse
+- [x] 6. Login state reuse
 - [ ] 7. Test data created through the API
 - [ ] 8. Data-driven tests
 - [ ] 9. Network mocking
@@ -140,6 +147,8 @@ docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 ## Test data
 
 Only Toolshop's published demo accounts and made-up data are used. No real personal data.
+Every test run registers one made-up customer ("Test Customer", random `pw-…@example.com` address,
+random password), also on the public site.
 
 ## About Toolshop
 

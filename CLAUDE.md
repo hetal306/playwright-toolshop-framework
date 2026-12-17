@@ -73,7 +73,7 @@ correctly and how often it hides a real bug.
 | CI | GitHub Actions |
 | Package manager | npm (commit `package-lock.json`, CI uses `npm ci`) |
 
-## Current state — Steps 0–5 done, Step 6 next (Dec 2026)
+## Current state — Steps 0–6 done, Step 7 next (Dec 2026)
 
 Repo: `hetal306/playwright-toolshop-framework` on GitHub (public), branch `main`, pushed with
 `gh repo create --public --source=. --push` (Dec 2026). CI: `.github/workflows/tests.yml`.
@@ -196,11 +196,41 @@ Toolshop UI facts (public site + 2.5 source, Dec 2026):
   (Angular `number:'1.2-2'` → comma for thousands). Cart title cell contains a trailing `&nbsp;`.
 - data-test names used are all present in the 2.5 templates (checked in `sprint5/UI/src/app/**` at tag 2.5).
 
-## NEXT STEP: Step 6 — auth state reuse
+Step 6 done:
+- **Decided with me: the saved login uses a fresh made-up customer per run**, not a shared demo account
+  (own data, nobody else can lock it, change its password or enable 2FA; cost: one test user per run on the
+  public site).
+- `utils/env.ts` (`baseUrl`, `apiUrl`; config imports them), `utils/auth-state.ts` (`customerStateFile` =
+  `playwright/.auth/customer.json`, git-ignored), `test-data/users.ts` (`NewUser`, `testCustomerName`
+  Test Customer, `newCustomer()`: `pw-<uuid>@example.com`, password `Pw-<12 hex>-X9!`, dob 1990-01-15,
+  Musterstadt address), `api/users.ts` (`registerUser(request, user)` → `POST <apiUrl>/users/register`).
+- Pages: `LoginPage` (+ email/password/submitButton, `open()`, `login()`), new `AccountPage` (`title` =
+  `page-title`, `open()`), `Header.userMenu` (`nav-menu`, shows the full name). Fixture `accountPage`.
+- Config: project `setup` (`tests/setup/*.setup.ts`, Desktop Chrome) → `chromium` has `dependencies: ['setup']`.
+  `tests/setup/customer.setup.ts`: register via API (expect 201, body as message) → login form → URL
+  `/account` + user menu visible → `storageState` saved.
+- `tests/ui/account.spec.ts`: logged in (`test.use({ storageState })` in a describe): title "My account",
+  then URL, user menu "Test Customer", Sign in hidden; guest: `/account` → `/auth/login` + Login heading.
+- Stable: chromium `--repeat-each=3` (15 runs + 1 setup). Make-it-fail: without `storageState` and with a
+  broken `auth-token` in the state file → logged-in test fails ("My account" not found).
+- Found while doing make-it-fail: `toHaveURL(/account$/)` passed WITHOUT a login (the URL is `/account` for a
+  moment before the guard redirects) → assert the title first (comment in the test).
 
-A setup project logs in once (API `POST /users/login` or UI) and saves `storageState` to
-`playwright/.auth/` (git-ignored); UI tests that need a logged-in customer reuse it. Mind the shared
-public site: use a demo account read-only, or register a fresh made-up user.
+Toolshop auth facts (public site + 2.5 source, Dec 2026):
+- UI stores the JWT in **localStorage `auth-token`** (saved by `storageState`; sessionStorage would not be).
+- **Token TTL 5 min and the UI never refreshes it** (2.5 `auth.interceptor.ts` only adds the Bearer header)
+  → saved state goes stale after 5 min; fine while a run is short. Revisit if a run gets longer
+  (e.g. log in per worker or re-run setup).
+- `/account` is guarded: a guest is redirected to `/auth/login` after the `/users/me` check.
+- Registration `POST /users/register` → 201 + user (no password). Rules (2.5 `StoreCustomer`): first/last
+  name + e-mail required, e-mail unique, dob → age 18–75, password ≥ 8 with mixed case, digit, symbol and
+  `uncompromised()` (server checks haveibeenpwned: needs internet from the API container).
+  Public site: duplicate e-mail → **409**; breached password → 422 "appeared in a data leak".
+
+## NEXT STEP: Step 7 — test data via API
+
+More tests that create their own data through the API first (e.g. a fresh user per test for login/profile
+tests; switch the API login test away from the shared demo customer), then check it in the UI or API.
 
 ## Roadmap
 
@@ -210,7 +240,7 @@ public site: use a demo account read-only, or register a fresh made-up user.
 3. ESLint + TypeScript type check ✅
 4. First API tests (`request` fixture): status, products, login ✅
 5. Page Objects + custom fixtures ✅
-6. Auth state reuse (`storageState`)
+6. Auth state reuse (`storageState`) ✅
 7. Test data via API (new user per test), then UI
 8. Data-driven tests (login cases, search, filters, sorting)
 9. Network mocking (`page.route`)

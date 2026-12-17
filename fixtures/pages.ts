@@ -1,4 +1,5 @@
 import { test as base } from '@playwright/test';
+import { AccountPage } from '../pages/account-page';
 import { CartPage } from '../pages/cart-page';
 import { HomePage } from '../pages/home-page';
 import { LoginPage } from '../pages/login-page';
@@ -9,6 +10,7 @@ interface Pages {
   productPage: ProductPage;
   cartPage: CartPage;
   loginPage: LoginPage;
+  accountPage: AccountPage;
 }
 
 export const test = base.extend<Pages>({
@@ -23,6 +25,9 @@ export const test = base.extend<Pages>({
   },
   loginPage: async ({ page }, use) => {
     await use(new LoginPage(page));
+  },
+  accountPage: async ({ page }, use) => {
+    await use(new AccountPage(page));
   },
 });
 
