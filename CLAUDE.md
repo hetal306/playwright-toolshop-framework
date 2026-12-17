@@ -74,7 +74,7 @@ correctly and how often it hides a real bug.
 | CI | GitHub Actions |
 | Package manager | npm (commit `package-lock.json`, CI uses `npm ci`) |
 
-## Current state — Steps 0–9 done, Step 10 next (Dec 2026)
+## Current state — Steps 0–10 done, Step 11 next (Dec 2026)
 
 Repo: `hetal306/playwright-toolshop-framework` on GitHub (public), branch `main`, pushed with
 `gh repo create --public --source=. --push` (Dec 2026). CI: `.github/workflows/tests.yml`.
@@ -315,11 +315,36 @@ Step 9 done:
 - CORS: fulfilled cross-origin QUERY answers need no extra headers (Playwright handles it; checked on the
   public site).
 
-## NEXT STEP: Step 10 — accessibility checks (axe)
+Step 10 done:
+- devDependency `@axe-core/playwright` ^4.14.1 (latest Dec 2026, brings axe-core ~4.14.1).
+- **Decided with me: known violations listed explicitly, any new one fails** (not "zero violations", not a
+  hand-picked rule set).
+- `test-data/known-a11y-violations.ts`: `{ rule, html: RegExp, reason }`; matched on rule id + the element's
+  HTML (axe's CSS selectors change with the page, e.g. `.checkbox:nth-child(2) > ul`). Remove an entry once
+  Toolshop fixes it.
+- `fixtures/accessibility.ts`: fixture `scanForNewViolations()` → AxeBuilder with tags wcag2a, wcag2aa,
+  wcag21a, wcag21aa (WCAG 2.1 AA: EN 301 549 / BFSG / BITV); attaches `axe-violations.json` to the test;
+  known ones → test annotations "known accessibility violation" (HTML report); returns new ones as
+  `{ rule, impact, element, help }`. Merged in `fixtures/index.ts`.
+- UI `accessibility.spec.ts` (5): home, product, cart (1 item), login, account (`loggedInCustomer`); each
+  waits for main content, then `expect(await scanForNewViolations()).toEqual([])`.
+- Stable: `--repeat-each=5` (25 runs + setup). Make-it-fail: known `button-name` entry removed → login test
+  lists it; alt removed from the first product image → home test lists `image-alt` (critical).
 
-`@axe-core/playwright` (check the latest version online): scan key pages (home, product, login, cart),
-report violations readably. Toolshop likely has real violations: decide with me whether to assert "no
-violations" on chosen rules/regions or record known ones explicitly, so new ones fail.
+Accessibility facts (public site; same markup in 2.5 templates, Dec 2026):
+- `button-name` (critical): show/hide password button (`shared/password-input`, `btn btn-outline-secondary`,
+  icon only) on login.
+- `label-content-name-mismatch` (serious): `#language` aria-label "Select language" vs visible "EN" (every
+  page); `nav-cart` aria-label "cart" vs visible count (when the cart has items).
+- `list` (serious): subcategory `<ul>` in the home page category filter (recursive ng-template).
+- with-bugs site has many more (image-alt with broken.png, label, select-name, color-contrast, button-name on
+  quantity buttons): planted bugs, not a stand-in for 2.5.
+
+## NEXT STEP: Step 11 — visual comparison
+
+`toHaveScreenshot()` on stable areas only (e.g. header, login form, a mocked product card; mask or mock
+changing data). Baselines must be made on Linux (CI) since rendering differs on macOS: decide with me how
+to create/update them (e.g. Playwright Docker image locally or a CI job that uploads new baselines).
 
 ## Roadmap
 
@@ -333,7 +358,7 @@ violations" on chosen rules/regions or record known ones explicitly, so new ones
 7. Test data via API (new user per test), then UI ✅
 8. Data-driven tests (login cases, search, sorting) ✅
 9. Network mocking (`page.route`) ✅
-10. Accessibility checks (axe)
+10. Accessibility checks (axe) ✅
 11. Visual comparison (stable areas, Linux baselines)
 12. Chrome/Firefox/WebKit, parallel workers, retries, trace on first retry
 13. GitHub Actions extended: lint job, all browsers, sharding, merged HTML report as artifact

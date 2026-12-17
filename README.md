@@ -18,6 +18,9 @@ testers by Testsmith (Angular UI, Laravel REST API).
   to show states the shared data can't produce on demand: an empty product list, a product that is out
   of stock with a made-up name and price, a failing search, and the loading placeholders while the
   product list is held back
+- Accessibility checks with axe (`@axe-core/playwright`): home, product, cart, login and account pages
+  are scanned against WCAG 2.1 AA. Toolshop's current problems are listed with a reason in
+  `test-data/known-a11y-violations.ts` and shown in the HTML report; any other violation fails the test
 - Page Objects (`pages/`) handed to tests by custom fixtures (`fixtures/pages.ts`): tests ask for
   `homePage`, `productPage`, `cartPage`, `loginPage`, `accountPage`, `profilePage` instead of creating them
 - Login state reuse: a `setup` project registers a fresh made-up customer through the API, logs in once
@@ -137,6 +140,19 @@ test('a product card shows the name, price and stock state the API sends', async
 });
 ```
 
+Accessibility: scan the rendered page, fail on violations that are not on the known list:
+
+```ts
+test('login page has no new violations', async ({ loginPage, scanForNewViolations }) => {
+  await loginPage.open();
+  await expect(loginPage.submitButton).toBeVisible();
+  expect(await scanForNewViolations()).toEqual([]);
+});
+```
+
+A failure lists each new violation: rule, impact, element and what is wrong. The full axe result is
+attached to the test in the HTML report.
+
 ## API examples (what the API tests do, by hand)
 
 ```bash
@@ -163,6 +179,7 @@ pages/                 Page Objects: locators and page actions, no assertions
 fixtures/index.ts      the `test` every test imports: Page Object fixtures + test data fixtures
 fixtures/pages.ts      Page Object fixtures (homePage, cartPage, ...)
 fixtures/data.ts       test data fixtures (registeredCustomer, loggedInCustomer)
+fixtures/accessibility.ts  axe scan fixture (scanForNewViolations)
 utils/price.ts         price parsing and formatting the way Toolshop shows prices
 utils/sorting.ts       expected sort order for names and prices (sorting tests)
 mocks/products.ts      fake or changed product API answers for UI tests (page.route)
@@ -171,7 +188,8 @@ utils/auth-state.ts    where the saved login is stored
 tests/api/             API tests (project "api", runs once, no browser) + response types
 tests/setup/           login setup (project "setup", runs before the UI tests)
 api/                   API helpers used for test data (register, log in)
-test-data/             made-up users (`newCustomer()`, an unknown user), product names
+test-data/             made-up users (`newCustomer()`, an unknown user), product names, known
+                       accessibility violations
 compose.yaml           Toolshop in Docker: database, API, nginx, UI
 docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 .github/workflows/     CI pipeline
@@ -189,7 +207,7 @@ docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 - [x] 7. Test data created through the API
 - [x] 8. Data-driven tests
 - [x] 9. Network mocking
-- [ ] 10. Accessibility checks (axe)
+- [x] 10. Accessibility checks (axe)
 - [ ] 11. Visual comparison
 - [ ] 12. Chrome, Firefox and WebKit; parallel runs; retries and traces
 - [ ] 13. GitHub Actions with sharding and the HTML report as an artifact
