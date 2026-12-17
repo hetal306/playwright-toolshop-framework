@@ -24,7 +24,8 @@ correctly and how often it hides a real bug.
   (`/status` → `{"version":"5.0",...}`, behind Cloudflare). Data there is shared with everyone.
 - Version with deliberate bugs ("Sprint 5 with bugs", 40+ bugs for exploratory testing):
   UI https://with-bugs.practicesoftwaretesting.com, API https://api-with-bugs.practicesoftwaretesting.com.
-- Published demo accounts (from Toolshop's README; the ONLY real-looking accounts allowed in this repo):
+- Published demo accounts (from Toolshop's README; the ONLY real-looking accounts allowed in this repo;
+  since Step 7 no test uses them, tests register their own made-up customers):
 
   | Role | E-mail | Password |
   | --- | --- | --- |
@@ -73,7 +74,7 @@ correctly and how often it hides a real bug.
 | CI | GitHub Actions |
 | Package manager | npm (commit `package-lock.json`, CI uses `npm ci`) |
 
-## Current state — Steps 0–6 done, Step 7 next (Dec 2026)
+## Current state — Steps 0–7 done, Step 8 next (Dec 2026)
 
 Repo: `hetal306/playwright-toolshop-framework` on GitHub (public), branch `main`, pushed with
 `gh repo create --public --source=. --push` (Dec 2026). CI: `.github/workflows/tests.yml`.
@@ -227,10 +228,42 @@ Toolshop auth facts (public site + 2.5 source, Dec 2026):
   `uncompromised()` (server checks haveibeenpwned: needs internet from the API container).
   Public site: duplicate e-mail → **409**; breached password → 422 "appeared in a data leak".
 
-## NEXT STEP: Step 7 — test data via API
+Step 7 done:
+- `api/users.ts` + `loginUser(request, email, password)`.
+- `fixtures/data.ts`: `registeredCustomer` (newCustomer() → register via API, expect 201 with the response
+  body as assertion message → `use(customer)`), `loggedInCustomer` (depends on registeredCustomer: API login
+  → `page.addInitScript` sets localStorage `auth-token` before any page loads). No cleanup: Toolshop has no
+  self-delete; CI DB is fresh per run, public site keeps the users.
+- `fixtures/index.ts`: `mergeTests(pagesTest, dataTest)` + `expect`. **All tests import from `fixtures`**
+  (`../../fixtures`). The setup now uses `registeredCustomer` too.
+- `test-data/accounts.ts`: only `unknownUser` left (`demoCustomer` removed: no test uses a shared demo account
+  any more). `tests/api/types.ts`: UserProfile + first/last name, `ValidationErrors`.
+- API `users.spec.ts` (4): fresh customer login → token → `/users/me` matches email/first/last name;
+  duplicate e-mail → 409 `{"email":["A customer with this email address already exists."]}`; unknown user 401;
+  no token 401.
+- Pages: `LoginPage.error` (`login-error`), new `ProfilePage` (title, firstName, lastName, email, city; `open()`
+  → `/account/profile`), fixture `profilePage`.
+- UI `login.spec.ts` (2): form login → "My account" + menu "Test Customer"; wrong password (own fresh user, so
+  no lockout risk) → error contains "Invalid email or password" + still `/auth/login`.
+  UI `profile.spec.ts` (1): `loggedInCustomer` → profile inputs have the registered values.
+- Stable: the 7 new/changed tests `--repeat-each=3` (21 runs + setup). Make-it-fail: no `addInitScript` →
+  "Profile" not found (lands on login); duplicate with a new e-mail → "Expected 409 Received 201".
 
-More tests that create their own data through the API first (e.g. a fresh user per test for login/profile
-tests; switch the API login test away from the shared demo customer), then check it in the UI or API.
+More Toolshop facts (Dec 2026):
+- Duplicate e-mail on register → **409** in 2.5 too (`StoreCustomer::failedValidation`: pure uniqueness
+  failure → 409, otherwise 422).
+- Login error text: public "Invalid email or password"; 2.5 i18n "Invalid email or password. Please try again."
+  → `toContainText('Invalid email or password')`.
+- Profile page inputs (`first-name`, `last-name`, `email`, `phone`, `street`, `postal_code`, `city`, `state`,
+  `country`) are filled after the page loads the profile from the API (`toHaveValue` waits for it).
+- **with-bugs API registration expects the OLD flat shape** (`address`, `city`, `country` as top-level strings)
+  → 422 with our nested `address`. The with-bugs site is therefore not usable for anything that registers
+  users (incl. the `setup` project, so no UI test runs there). Not a target environment.
+
+## NEXT STEP: Step 8 — data-driven tests
+
+Parameterised tests (a loop over a data table, Playwright's equivalent of TestNG `@DataProvider`): e.g. login
+validation cases, search terms, category filters, sorting (by name/price, both directions).
 
 ## Roadmap
 
@@ -241,7 +274,7 @@ tests; switch the API login test away from the shared demo customer), then check
 4. First API tests (`request` fixture): status, products, login ✅
 5. Page Objects + custom fixtures ✅
 6. Auth state reuse (`storageState`) ✅
-7. Test data via API (new user per test), then UI
+7. Test data via API (new user per test), then UI ✅
 8. Data-driven tests (login cases, search, filters, sorting)
 9. Network mocking (`page.route`)
 10. Accessibility checks (axe)
@@ -279,7 +312,7 @@ npm run report                # open last HTML report
 npm run typecheck             # tsc --noEmit
 npm run lint                  # ESLint (type-aware)
 npx playwright test --repeat-each=5   # stability check for new tests
-BASE_URL=https://with-bugs.practicesoftwaretesting.com npm test
+BASE_URL=https://with-bugs.practicesoftwaretesting.com API_URL=https://api-with-bugs.practicesoftwaretesting.com npx playwright test tests/ui/home.spec.ts --no-deps  # with-bugs: only tests that register nobody
 npm run toolshop:up           # Toolshop in Docker (amd64 machines / CI only, see Decisions)
 npm run toolshop:down
 gh run list --limit 3         # CI runs

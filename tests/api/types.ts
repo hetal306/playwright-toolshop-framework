@@ -25,4 +25,9 @@ export interface LoginResponse {
 
 export interface UserProfile {
   email: string;
+  first_name: string;
+  last_name: string;
 }
+
+/** Laravel validation errors: field name → messages. */
+export type ValidationErrors = Record<string, string[]>;

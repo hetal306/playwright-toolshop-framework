@@ -4,6 +4,7 @@ import { CartPage } from '../pages/cart-page';
 import { HomePage } from '../pages/home-page';
 import { LoginPage } from '../pages/login-page';
 import { ProductPage } from '../pages/product-page';
+import { ProfilePage } from '../pages/profile-page';
 
 interface Pages {
   homePage: HomePage;
@@ -11,6 +12,7 @@ interface Pages {
   cartPage: CartPage;
   loginPage: LoginPage;
   accountPage: AccountPage;
+  profilePage: ProfilePage;
 }
 
 export const test = base.extend<Pages>({
@@ -28,6 +30,9 @@ export const test = base.extend<Pages>({
   },
   accountPage: async ({ page }, use) => {
     await use(new AccountPage(page));
+  },
+  profilePage: async ({ page }, use) => {
+    await use(new ProfilePage(page));
   },
 });
 

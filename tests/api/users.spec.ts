@@ -1,10 +1,12 @@
-import { test, expect } from '@playwright/test';
-import { demoCustomer, unknownUser } from '../../test-data/accounts';
-import type { LoginResponse, UserProfile } from './types';
+import { test, expect } from '../../fixtures';
+import { loginUser, registerUser } from '../../api/users';
+import { unknownUser } from '../../test-data/accounts';
+import { newCustomer } from '../../test-data/users';
+import type { LoginResponse, UserProfile, ValidationErrors } from './types';
 
-test.describe('Users API: login and profile', () => {
-  test('customer logs in and reads their own profile with the token', async ({ request }) => {
-    const login = await request.post('/users/login', { data: demoCustomer });
+test.describe('Users API: registration, login and profile', () => {
+  test('new customer logs in and reads their own profile with the token', async ({ request, registeredCustomer }) => {
+    const login = await loginUser(request, registeredCustomer.email, registeredCustomer.password);
 
     expect(login.status()).toBe(200);
     const token = (await login.json()) as LoginResponse;
@@ -17,9 +19,21 @@ test.describe('Users API: login and profile', () => {
     });
 
     expect(me.status()).toBe(200);
-    // Only the e-mail: on the public site anyone can edit the demo customer's name and address.
     const profile = (await me.json()) as UserProfile;
-    expect(profile.email).toBe(demoCustomer.email);
+    expect(profile).toMatchObject({
+      email: registeredCustomer.email,
+      first_name: registeredCustomer.first_name,
+      last_name: registeredCustomer.last_name,
+    });
+  });
+
+  test('registering an e-mail that already exists is rejected with 409', async ({ request, registeredCustomer }) => {
+    const duplicate = await registerUser(request, { ...newCustomer(), email: registeredCustomer.email });
+
+    expect(duplicate.status()).toBe(409);
+    expect((await duplicate.json()) as ValidationErrors).toEqual({
+      email: ['A customer with this email address already exists.'],
+    });
   });
 
   test('login with an unknown e-mail is rejected with 401', async ({ request }) => {

@@ -1,4 +1,4 @@
-import { test, expect } from '../../fixtures/pages';
+import { test, expect } from '../../fixtures';
 import { testCustomerName } from '../../test-data/users';
 import { customerStateFile } from '../../utils/auth-state';
 

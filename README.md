@@ -8,15 +8,19 @@ testers by Testsmith (Angular UI, Laravel REST API).
 
 ## What works so far
 
-- UI tests in Chromium: home page (shop header, product list, Sign in navigation) and the cart
-  (add a product twice, check quantity, price, line total and cart total)
+- UI tests in Chromium: home page (shop header, product list, Sign in navigation), the cart
+  (add a product twice, check quantity, price, line total and cart total), login form (success and wrong
+  password), My account (logged in and guest), and the profile page
 - Page Objects (`pages/`) handed to tests by custom fixtures (`fixtures/pages.ts`): tests ask for
   `homePage`, `productPage`, `cartPage`, `loginPage`, `accountPage` instead of creating them
 - Login state reuse: a `setup` project registers a fresh made-up customer through the API, logs in once
   through the login form and saves the browser state (`playwright/.auth/customer.json`, git-ignored);
   logged-in tests start from it with `test.use({ storageState })`. Guest tests start logged out.
-- API tests with Playwright's `request` fixture: status, product list and search, login with a token,
-  rejected logins and missing tokens
+- API tests with Playwright's `request` fixture: status, product list and search, registration (incl.
+  duplicate e-mail), login with a token and reading the own profile, rejected logins and missing tokens
+- Test data through the API: fixtures register a fresh made-up customer per test (`registeredCustomer`),
+  or also put its login token into the browser before the page loads (`loggedInCustomer`), so UI tests
+  start as that customer without clicking through the login form
 - Toolshop's `data-test` attributes used as test ids (`page.getByTestId('product-name')`)
 - `baseURL` can be changed with the `BASE_URL` environment variable
 - HTML report, plus a screenshot on failure and a trace on retry
@@ -64,7 +68,7 @@ npm run test:ui             # Playwright's UI mode: pick tests, time-travel thro
 npm run report              # open the last HTML report
 npm run typecheck           # TypeScript type check
 npm run lint                # ESLint
-BASE_URL=https://with-bugs.practicesoftwaretesting.com npm test   # another Toolshop instance
+BASE_URL=<ui-url> API_URL=<api-url> npm test   # another Toolshop instance
 ```
 
 A failed test's trace can be opened from the HTML report, or with
@@ -75,7 +79,7 @@ A failed test's trace can be opened from the HTML report, or with
 ## Page Objects and fixtures
 
 ```ts
-import { test, expect } from '../../fixtures/pages';
+import { test, expect } from '../../fixtures';
 
 test('adding a product twice ...', async ({ homePage, productPage, cartPage }) => {
   await homePage.open();
@@ -88,6 +92,16 @@ test('adding a product twice ...', async ({ homePage, productPage, cartPage }) =
 ```
 
 Page Objects hold the locators and actions; the assertions stay in the test, so a test shows what it checks.
+
+Test data from the API, then a check in the UI:
+
+```ts
+test('profile page shows the data the customer registered with', async ({ loggedInCustomer, profilePage }) => {
+  await profilePage.open();
+  await expect(profilePage.firstName).toHaveValue(loggedInCustomer.first_name);
+  // ...
+});
+```
 
 ## API examples (what the API tests do, by hand)
 
@@ -111,13 +125,15 @@ tsconfig.json          TypeScript settings for type checking
 eslint.config.mjs      lint rules: JavaScript, typescript-eslint (type-aware), eslint-plugin-playwright
 tests/ui/              UI tests (Playwright project "chromium")
 pages/                 Page Objects: locators and page actions, no assertions
-fixtures/pages.ts      custom fixtures: `test` that hands Page Objects to the tests
+fixtures/index.ts      the `test` every test imports: Page Object fixtures + test data fixtures
+fixtures/pages.ts      Page Object fixtures (homePage, cartPage, ...)
+fixtures/data.ts       test data fixtures (registeredCustomer, loggedInCustomer)
 utils/price.ts         price parsing and formatting the way Toolshop shows prices
 utils/env.ts           UI and API addresses (BASE_URL, API_URL)
 utils/auth-state.ts    where the saved login is stored
 tests/api/             API tests (project "api", runs once, no browser) + response types
 tests/setup/           login setup (project "setup", runs before the UI tests)
-api/                   API helpers used for test data (e.g. register a user)
+api/                   API helpers used for test data (register, log in)
 test-data/             Toolshop's published demo accounts, made-up users (`newCustomer()`), product names
 compose.yaml           Toolshop in Docker: database, API, nginx, UI
 docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
@@ -133,7 +149,7 @@ docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 - [x] 4. API tests
 - [x] 5. Page Objects + custom fixtures
 - [x] 6. Login state reuse
-- [ ] 7. Test data created through the API
+- [x] 7. Test data created through the API
 - [ ] 8. Data-driven tests
 - [ ] 9. Network mocking
 - [ ] 10. Accessibility checks (axe)
@@ -147,8 +163,9 @@ docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 ## Test data
 
 Only Toolshop's published demo accounts and made-up data are used. No real personal data.
-Every test run registers one made-up customer ("Test Customer", random `pw-…@example.com` address,
-random password), also on the public site.
+Tests register their own made-up customers ("Test Customer", random `pw-…@example.com` address,
+random password, Musterstadt address), also on the public site: a handful per run. They are never deleted
+(Toolshop has no endpoint for customers to delete themselves); in CI the database is fresh every run.
 
 ## About Toolshop
 

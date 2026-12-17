@@ -1,4 +1,4 @@
-import { test, expect } from '../../fixtures/pages';
+import { test, expect } from '../../fixtures';
 import { inStockProduct } from '../../test-data/products';
 import { formatPrice, parsePrice } from '../../utils/price';
 
