@@ -74,7 +74,7 @@ correctly and how often it hides a real bug.
 | CI | GitHub Actions |
 | Package manager | npm (commit `package-lock.json`, CI uses `npm ci`) |
 
-## Current state — Steps 0–7 done, Step 8 next (Dec 2026)
+## Current state — Steps 0–8 done, Step 9 next (Dec 2026)
 
 Repo: `hetal306/playwright-toolshop-framework` on GitHub (public), branch `main`, pushed with
 `gh repo create --public --source=. --push` (Dec 2026). CI: `.github/workflows/tests.yml`.
@@ -260,10 +260,39 @@ More Toolshop facts (Dec 2026):
   → 422 with our nested `address`. The with-bugs site is therefore not usable for anything that registers
   users (incl. the `setup` project, so no UI test runs there). Not a target environment.
 
-## NEXT STEP: Step 8 — data-driven tests
+Step 8 done (data-driven: a `for` loop over a data table calls `test()` once per row, each with its own name):
+- All tests import `test`/`expect` from `fixtures` (status/products API tests switched too).
+- API `search.spec.ts` (5): terms pliers, hammer, saw, drill → 200, ≥1 result, every name contains the term
+  (lower case); "xyz-no-such-product" → total 0, data []. No counts. Old search test moved out of products.spec.ts.
+- UI `sorting.spec.ts` (4): Name (A - Z)/(Z - A), Price (Low - High)/(High - Low) on the home page's first page;
+  expected order computed by `utils/sorting.ts` (`sortedNames` case-insensitive localeCompare, `sortedPrices`)
+  from the shown list; checks inside `expect(async () => ...).toPass({ timeout: 10_000 })`. Two loops (name,
+  price) instead of one with an if: eslint-plugin-playwright warns on conditional expects. One
+  `eslint-disable-next-line playwright/prefer-web-first-assertions` (with reason) for `allInnerTexts()`.
+- UI `login-validation.spec.ts` (4): empty e-mail "Email is required", no @ "Email format is invalid", empty
+  password "Password is required", 2 chars "Password length is invalid"; the other field's error and
+  `login-error` hidden, URL stays `/auth/login`. Case names the error locator (`loginPage[errorShownIn]`) to
+  avoid conditionals.
+- Pages: `HomePage` + productNames, productPrices, sortSelect, `sortBy(label)`; `LoginPage` + emailError,
+  passwordError.
+- Stable: the 12 new tests `--repeat-each=5` (60 runs). Make-it-fail: search expects "pliers" for every term
+  → names the non-matching product; Price (Low - High) with `desc` → toPass timeout with the diff;
+  wrong validation text → Expected/Received.
 
-Parameterised tests (a loop over a data table, Playwright's equivalent of TestNG `@DataProvider`): e.g. login
-validation cases, search terms, category filters, sorting (by name/price, both directions).
+Toolshop facts for Step 8 (Dec 2026):
+- Sort option labels (same in 2.5 i18n and public): Name (A - Z), Name (Z - A), Price (High - Low),
+  Price (Low - High), plus CO₂ Rating options. Values `name,asc` etc. 9 products per page.
+- **Public site sends the sorted product list as an HTTP `QUERY` request** (method QUERY, body) to `/products`;
+  2.5 uses `GET /products?sort=...` → never wait for a specific request, retry the check on the shown list.
+- **Search: 2.5 uses `name LIKE %term%`; the public site matches whole words** ("hammer": public 6 without
+  Sledgehammer, 2.5 seed 7 with it; "sledge" finds Sledgehammer on public).
+- Login form validation runs in the browser after clicking Login (`submitted`), no request: data-test
+  `email-error`, `password-error`. 2.5 validators: email required + format, password required, 3–40 chars.
+
+## NEXT STEP: Step 9 — network mocking
+
+`page.route` to fake or change API answers (e.g. an empty product list, a server error, a slow answer) and
+check what the UI shows. Watch out: the public site loads products with HTTP QUERY, 2.5 with GET.
 
 ## Roadmap
 
@@ -275,7 +304,7 @@ validation cases, search terms, category filters, sorting (by name/price, both d
 5. Page Objects + custom fixtures ✅
 6. Auth state reuse (`storageState`) ✅
 7. Test data via API (new user per test), then UI ✅
-8. Data-driven tests (login cases, search, filters, sorting)
+8. Data-driven tests (login cases, search, sorting) ✅
 9. Network mocking (`page.route`)
 10. Accessibility checks (axe)
 11. Visual comparison (stable areas, Linux baselines)

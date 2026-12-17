@@ -11,8 +11,11 @@ testers by Testsmith (Angular UI, Laravel REST API).
 - UI tests in Chromium: home page (shop header, product list, Sign in navigation), the cart
   (add a product twice, check quantity, price, line total and cart total), login form (success and wrong
   password), My account (logged in and guest), and the profile page
+- Data-driven tests: one test body runs once per row of a data table (like TestNG's `@DataProvider`):
+  sorting the product list (name and price, both directions), login form validation messages, and
+  API search terms
 - Page Objects (`pages/`) handed to tests by custom fixtures (`fixtures/pages.ts`): tests ask for
-  `homePage`, `productPage`, `cartPage`, `loginPage`, `accountPage` instead of creating them
+  `homePage`, `productPage`, `cartPage`, `loginPage`, `accountPage`, `profilePage` instead of creating them
 - Login state reuse: a `setup` project registers a fresh made-up customer through the API, logs in once
   through the login form and saves the browser state (`playwright/.auth/customer.json`, git-ignored);
   logged-in tests start from it with `test.use({ storageState })`. Guest tests start logged out.
@@ -103,11 +106,28 @@ test('profile page shows the data the customer registered with', async ({ logged
 });
 ```
 
+Data-driven: a loop over a table creates one test per row, each with its own name in the report:
+
+```ts
+const sortCases = [
+  { option: 'Name (A - Z)', direction: 'asc' },
+  { option: 'Name (Z - A)', direction: 'desc' },
+];
+
+for (const { option, direction } of sortCases) {
+  test(`"${option}" sorts the first page by name, ${direction}`, async ({ homePage }) => {
+    await homePage.sortBy(option);
+    // expected order = the shown names, sorted by the test itself
+  });
+}
+```
+
 ## API examples (what the API tests do, by hand)
 
 ```bash
 curl https://api.practicesoftwaretesting.com/status
-curl "https://api.practicesoftwaretesting.com/products/search?q=pliers"
+curl "https://api.practicesoftwaretesting.com/products/search?q=pliers"   # also hammer, saw, drill
+curl "https://api.practicesoftwaretesting.com/products/search?q=xyz-no-such-product"   # total 0, empty data
 
 # log in with Toolshop's published demo customer, then read the profile with the token
 curl -X POST https://api.practicesoftwaretesting.com/users/login \
@@ -129,12 +149,13 @@ fixtures/index.ts      the `test` every test imports: Page Object fixtures + tes
 fixtures/pages.ts      Page Object fixtures (homePage, cartPage, ...)
 fixtures/data.ts       test data fixtures (registeredCustomer, loggedInCustomer)
 utils/price.ts         price parsing and formatting the way Toolshop shows prices
+utils/sorting.ts       expected sort order for names and prices (sorting tests)
 utils/env.ts           UI and API addresses (BASE_URL, API_URL)
 utils/auth-state.ts    where the saved login is stored
 tests/api/             API tests (project "api", runs once, no browser) + response types
 tests/setup/           login setup (project "setup", runs before the UI tests)
 api/                   API helpers used for test data (register, log in)
-test-data/             Toolshop's published demo accounts, made-up users (`newCustomer()`), product names
+test-data/             made-up users (`newCustomer()`, an unknown user), product names
 compose.yaml           Toolshop in Docker: database, API, nginx, UI
 docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 .github/workflows/     CI pipeline
@@ -150,7 +171,7 @@ docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 - [x] 5. Page Objects + custom fixtures
 - [x] 6. Login state reuse
 - [x] 7. Test data created through the API
-- [ ] 8. Data-driven tests
+- [x] 8. Data-driven tests
 - [ ] 9. Network mocking
 - [ ] 10. Accessibility checks (axe)
 - [ ] 11. Visual comparison

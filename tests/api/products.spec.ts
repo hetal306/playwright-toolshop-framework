@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../fixtures';
 import type { ProductPage } from './types';
 
 test.describe('Products API', () => {
@@ -13,17 +13,6 @@ test.describe('Products API', () => {
     for (const product of page.data) {
       expect(product.name).not.toBe('');
       expect(product.price).toBeGreaterThan(0);
-    }
-  });
-
-  test('GET /products/search returns only matching products', async ({ request }) => {
-    const response = await request.get('/products/search', { params: { q: 'pliers' } });
-
-    expect(response.status()).toBe(200);
-    const page = (await response.json()) as ProductPage;
-    expect(page.data.length).toBeGreaterThan(0);
-    for (const product of page.data) {
-      expect(product.name).toMatch(/pliers/i);
     }
   });
 });

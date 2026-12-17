@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../fixtures';
 import type { Status } from './types';
 
 test('GET /status reports the Toolshop API and its version', async ({ request }) => {
