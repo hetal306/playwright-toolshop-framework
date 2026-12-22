@@ -74,7 +74,7 @@ correctly and how often it hides a real bug.
 | CI | GitHub Actions |
 | Package manager | npm (commit `package-lock.json`, CI uses `npm ci`) |
 
-## Current state — Steps 0–10 done, Step 11 next (Dec 2026)
+## Current state — Steps 0–11 done, Step 12 next (Dec 2026)
 
 Repo: `hetal306/playwright-toolshop-framework` on GitHub (public), branch `main`, pushed with
 `gh repo create --public --source=. --push` (Dec 2026). CI: `.github/workflows/tests.yml`.
@@ -340,11 +340,29 @@ Accessibility facts (public site; same markup in 2.5 templates, Dec 2026):
 - with-bugs site has many more (image-alt with broken.png, label, select-name, color-contrast, button-name on
   quantity buttons): planted bugs, not a stand-in for 2.5.
 
-## NEXT STEP: Step 11 — visual comparison
+Step 11 done (first worked on in a branch, `visual-tests`, so `main` never ran without references):
+- **Decided with me: reference images are created in CI and committed; only small areas, no logo, no product
+  photos** (Toolshop's licence). A Playwright container on the Mac is no alternative: the Mac tests the public
+  site, whose `styles.css`, login CSS and home template differ from release 2.5.
+- Project `visual` (`tests/visual/`, only defined when `CI` is set; references in `tests/visual/references/`,
+  no platform suffix; `hide-widgets.css` hides the sales feed and chat widgets). No pixel tolerance on purpose:
+  a price of $12.60 instead of $12.50 differs by only 3 pixels.
+- `visual.spec.ts` (4): login form, login form with errors, product card (fully mocked `singleProductList` +
+  grey picture via `replaceProductPhotos`), cart table (waits until the "added" message is gone, ~5 s).
+- Pages: `LoginPage.form` (`login-form`), `CartPage.table`.
+- `tests.yml`: manual run with `update_references=true` → creates the images, repeats the tests 5 times
+  (`--retries=0`), uploads artifact `visual-references`. Always look at new images before committing them.
+- Stable: 20 runs on Linux in CI against the new references. Make-it-fail (trial references on the Mac):
+  2 px button padding, paler "Out of stock", price 12.6 → each fails; missing reference → "A snapshot doesn't
+  exist".
+- New references may be needed after a Playwright update (new browser build), a new runner image (fonts) or a
+  new Toolshop tag.
 
-`toHaveScreenshot()` on stable areas only (e.g. header, login form, a mocked product card; mask or mock
-changing data). Baselines must be made on Linux (CI) since rendering differs on macOS: decide with me how
-to create/update them (e.g. Playwright Docker image locally or a CI job that uploads new baselines).
+## NEXT STEP: Step 12 — Chrome, Firefox, WebKit
+
+Run the UI tests in Firefox and WebKit too (visual tests stay Chromium only), check workers and retries,
+trace on first retry. Watch: the saved login lives 5 minutes, the run gets longer. Playwright 1.66.1 is out
+(1.66.0 installed): updating may need new visual references.
 
 ## Roadmap
 
@@ -359,7 +377,7 @@ to create/update them (e.g. Playwright Docker image locally or a CI job that upl
 8. Data-driven tests (login cases, search, sorting) ✅
 9. Network mocking (`page.route`) ✅
 10. Accessibility checks (axe) ✅
-11. Visual comparison (stable areas, Linux baselines)
+11. Visual comparison (stable areas, Linux baselines) ✅
 12. Chrome/Firefox/WebKit, parallel workers, retries, trace on first retry
 13. GitHub Actions extended: lint job, all browsers, sharding, merged HTML report as artifact
 14. README polish, green CI, push

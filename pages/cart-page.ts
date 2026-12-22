@@ -9,9 +9,11 @@ export interface CartLine {
 }
 
 export class CartPage {
+  readonly table: Locator;
   readonly total: Locator;
 
   constructor(private readonly page: Page) {
+    this.table = page.getByRole('table');
     this.total = page.getByTestId('cart-total');
   }
 
