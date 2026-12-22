@@ -1,0 +1,5 @@
+/* Floating widgets with live content (sales feed, chat) that can cover the photographed area. */
+app-live-activity-widget,
+app-chat-widget {
+  display: none !important;
+}

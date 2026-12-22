@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      update_references:
+        description: Create new reference images for the visual tests instead of running all tests
+        type: boolean
+        default: false
 
 jobs:
   e2e:
@@ -39,7 +44,24 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run tests
+        if: ${{ !inputs.update_references }}
         run: npx playwright test
+
+      - name: Create reference images
+        if: ${{ inputs.update_references }}
+        run: npx playwright test --project=visual --update-snapshots=changed --retries=0
+
+      - name: Check that the new reference images are stable
+        if: ${{ inputs.update_references }}
+        run: npx playwright test --project=visual --repeat-each=5 --retries=0
+
+      - name: Upload reference images
+        if: ${{ inputs.update_references }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-references
+          path: tests/visual/references/
+          retention-days: 14
 
       - name: Toolshop logs
         if: failure()

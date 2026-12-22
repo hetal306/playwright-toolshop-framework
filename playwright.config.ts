@@ -41,5 +41,18 @@ export default defineConfig({
       dependencies: ['setup'],
       use: { ...devices['Desktop Chrome'] },
     },
+    // Reference images show Toolshop 2.5 rendered on the CI's Linux. The public site has other styles and
+    // macOS draws fonts differently, so comparing anywhere else would always fail.
+    ...(isCI
+      ? [
+          {
+            name: 'visual',
+            testDir: './tests/visual',
+            snapshotPathTemplate: '{testDir}/references/{arg}{ext}',
+            expect: { toHaveScreenshot: { stylePath: './tests/visual/hide-widgets.css' } },
+            use: { ...devices['Desktop Chrome'] },
+          },
+        ]
+      : []),
   ],
 });

@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 
 export class LoginPage {
   readonly heading: Locator;
+  readonly form: Locator;
   readonly email: Locator;
   readonly password: Locator;
   readonly submitButton: Locator;
@@ -13,6 +14,7 @@ export class LoginPage {
 
   constructor(private readonly page: Page) {
     this.heading = page.getByRole('heading', { name: 'Login' });
+    this.form = page.getByTestId('login-form');
     this.email = page.getByTestId('email');
     this.password = page.getByTestId('password');
     this.submitButton = page.getByTestId('login-submit');

@@ -28,6 +28,38 @@ export const emptyProductList = {
   total: 0,
 };
 
+/** A list with one made-up product, so its card looks the same whatever the shop's data is. */
+export const singleProductList = {
+  ...emptyProductList,
+  data: [
+    {
+      id: '01mockedproduct',
+      name: 'Mocked Test Product',
+      description: 'Made up for the tests',
+      price: 12.5,
+      in_stock: false,
+      is_location_offer: false,
+      is_rental: false,
+      is_eco_friendly: false,
+      co2_rating: 'B',
+      product_image: { file_name: 'mocked.svg' },
+    },
+  ],
+  from: 1,
+  to: 1,
+  total: 1,
+};
+
+/** Shows a plain grey picture instead of every product photo. */
+export async function replaceProductPhotos(page: Page): Promise<void> {
+  await page.route('**/assets/img/products/**', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="100%" height="100%" fill="#ccc"/></svg>',
+    }),
+  );
+}
+
 /** Answers the product list request with `body` instead of asking the API. */
 export async function mockProductList(page: Page, body: object): Promise<void> {
   await page.route(productListUrl, (route) => route.fulfill({ json: body }));

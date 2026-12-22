@@ -340,11 +340,19 @@ Accessibility facts (public site; same markup in 2.5 templates, Dec 2026):
 - with-bugs site has many more (image-alt with broken.png, label, select-name, color-contrast, button-name on
   quantity buttons): planted bugs, not a stand-in for 2.5.
 
-## NEXT STEP: Step 11 — visual comparison
+## IN PROGRESS: Step 11 — visual comparison (branch `visual-tests`)
 
-`toHaveScreenshot()` on stable areas only (e.g. header, login form, a mocked product card; mask or mock
-changing data). Baselines must be made on Linux (CI) since rendering differs on macOS: decide with me how
-to create/update them (e.g. Playwright Docker image locally or a CI job that uploads new baselines).
+- **Decided with me: reference images are created in CI and committed; only small areas, no logo, no product
+  photos** (Toolshop's licence). A Playwright container on the Mac is no alternative: the Mac tests the public
+  site, whose `styles.css`, login CSS and home template differ from release 2.5.
+- Project `visual` (`tests/visual/`, only defined when `CI` is set; references in `tests/visual/references/`,
+  no platform suffix; `hide-widgets.css` hides the sales feed and chat widgets). No pixel tolerance on purpose:
+  a price of $12.60 instead of $12.50 differs by only 3 pixels.
+- 4 tests: login form, login form with errors, product card (fully mocked product + grey picture via
+  `replaceProductPhotos`), cart table (waits until the "added" message is gone).
+- `tests.yml`: manual run with `update_references` → creates the images, repeats the tests 5 times, uploads
+  artifact `visual-references`.
+- Still open: push the branch, create the references in CI, look at them, commit them, README, merge to main.
 
 ## Roadmap
 
