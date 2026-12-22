@@ -21,6 +21,8 @@ testers by Testsmith (Angular UI, Laravel REST API).
 - Accessibility checks with axe (`@axe-core/playwright`): home, product, cart, login and account pages
   are scanned against WCAG 2.1 AA. Toolshop's current problems are listed with a reason in
   `test-data/known-a11y-violations.ts` and shown in the HTML report; any other violation fails the test
+- Visual comparison with `toHaveScreenshot()`: login form (empty and with errors), a product card and the
+  cart table are compared with reference images, pixel by pixel. Runs in CI only (see below)
 - Page Objects (`pages/`) handed to tests by custom fixtures (`fixtures/pages.ts`): tests ask for
   `homePage`, `productPage`, `cartPage`, `loginPage`, `accountPage`, `profilePage` instead of creating them
 - Login state reuse: a `setup` project registers a fresh made-up customer through the API, logs in once
@@ -54,6 +56,20 @@ On an amd64 machine with Docker, Toolshop can also run locally:
 npm run toolshop:up                              # start Toolshop and seed the database
 BASE_URL=http://localhost:4200 API_URL=http://localhost:8091 npm test
 npm run toolshop:down
+```
+
+## Visual comparison
+
+The reference images in `tests/visual/references/` show Toolshop 2.5 rendered on the CI's Linux. macOS draws
+fonts differently and the public site has other styles, so the Playwright project `visual` only exists in CI.
+The images show small areas without Toolshop's logo or product photos. No pixel difference is tolerated: a
+price of $12.60 instead of $12.50 changes only 3 pixels.
+
+After an intended change, create new images in CI, look at them, and commit them:
+
+```bash
+gh workflow run tests.yml --ref <branch> -f update_references=true
+gh run download <run-id> -n visual-references -D tests/visual/references
 ```
 
 ## Requirements
@@ -186,6 +202,7 @@ mocks/products.ts      fake or changed product API answers for UI tests (page.ro
 utils/env.ts           UI and API addresses (BASE_URL, API_URL)
 utils/auth-state.ts    where the saved login is stored
 tests/api/             API tests (project "api", runs once, no browser) + response types
+tests/visual/          visual comparison (project "visual", CI only) + reference images
 tests/setup/           login setup (project "setup", runs before the UI tests)
 api/                   API helpers used for test data (register, log in)
 test-data/             made-up users (`newCustomer()`, an unknown user), product names, known
@@ -208,7 +225,7 @@ docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 - [x] 8. Data-driven tests
 - [x] 9. Network mocking
 - [x] 10. Accessibility checks (axe)
-- [ ] 11. Visual comparison
+- [x] 11. Visual comparison
 - [ ] 12. Chrome, Firefox and WebKit; parallel runs; retries and traces
 - [ ] 13. GitHub Actions with sharding and the HTML report as an artifact
 - [ ] 14. Final README
