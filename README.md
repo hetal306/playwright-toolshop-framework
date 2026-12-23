@@ -8,7 +8,7 @@ testers by Testsmith (Angular UI, Laravel REST API).
 
 ## What works so far
 
-- UI tests in Chromium: home page (shop header, product list, Sign in navigation), the cart
+- UI tests in Chromium, Firefox and WebKit (the engine of Safari), running in parallel: home page (shop header, product list, Sign in navigation), the cart
   (add a product twice, check quantity, price, line total and cart total), login form (success and wrong
   password), My account (logged in and guest), and the profile page
 - Data-driven tests: one test body runs once per row of a data table (like TestNG's `@DataProvider`):
@@ -35,7 +35,9 @@ testers by Testsmith (Angular UI, Laravel REST API).
   start as that customer without clicking through the login form
 - Toolshop's `data-test` attributes used as test ids (`page.getByTestId('product-name')`)
 - `baseURL` can be changed with the `BASE_URL` environment variable
-- HTML report, plus a screenshot on failure and a trace on retry
+- HTML report, plus a screenshot on failure
+- Retries in CI: a failed test runs again up to 2 times. The first retry records a trace, and a test that
+  only passes on a retry is reported as "flaky"
 - ESLint with TypeScript and Playwright rules (missing `await`, forgotten `test.only`, hard waits)
   and a TypeScript type check
 - GitHub Actions: every push runs the type check and lint, starts Toolshop in Docker with a freshly
@@ -88,7 +90,7 @@ npx playwright install      # download the browser builds for this Playwright ve
 ```bash
 npm test                    # all tests, headless
 npx playwright test --project=api        # API tests only
-npx playwright test --project=chromium   # UI tests only
+npx playwright test --project=chromium   # UI tests in one browser (or firefox, webkit)
 npm run test:headed         # watch the browser
 npm run test:ui             # Playwright's UI mode: pick tests, time-travel through each step
 npm run report              # open the last HTML report
@@ -109,7 +111,8 @@ import { test, expect } from '../../fixtures';
 
 test('adding a product twice ...', async ({ homePage, productPage, cartPage }) => {
   await homePage.open();
-  await homePage.openProduct('Combination Pliers');
+  const productName = await homePage.openAvailableProduct();   // first product in stock right now
+  await expect(productPage.name).toHaveText(productName);
   await productPage.increaseQuantityTo(2);
   await productPage.addToCart();
   await expect(productPage.header.cartQuantity).toHaveText('2');
@@ -190,7 +193,7 @@ curl https://api.practicesoftwaretesting.com/users/me \
 playwright.config.ts   test runner settings: test folder, baseURL, reporters, browsers
 tsconfig.json          TypeScript settings for type checking
 eslint.config.mjs      lint rules: JavaScript, typescript-eslint (type-aware), eslint-plugin-playwright
-tests/ui/              UI tests (Playwright project "chromium")
+tests/ui/              UI tests (Playwright projects "chromium", "firefox", "webkit")
 pages/                 Page Objects: locators and page actions, no assertions
 fixtures/index.ts      the `test` every test imports: Page Object fixtures + test data fixtures
 fixtures/pages.ts      Page Object fixtures (homePage, cartPage, ...)
@@ -226,7 +229,7 @@ docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 - [x] 9. Network mocking
 - [x] 10. Accessibility checks (axe)
 - [x] 11. Visual comparison
-- [ ] 12. Chrome, Firefox and WebKit; parallel runs; retries and traces
+- [x] 12. Chrome, Firefox and WebKit; parallel runs; retries and traces
 - [ ] 13. GitHub Actions with sharding and the HTML report as an artifact
 - [ ] 14. Final README
 - [ ] Later: experiment with Playwright's AI test agents (planner, generator, healer) on planted bugs and
