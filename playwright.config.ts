@@ -8,7 +8,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // The retry records a trace, but a test that only passes on a retry still turns CI red.
+  failOnFlakyTests: isCI,
+  // CI runs the tests on several machines; their partial (blob) reports are merged into one HTML report.
+  reporter: isCI ? [['list'], ['blob']] : [['list'], ['html', { open: 'never' }]],
 
   use: {
     baseURL: baseUrl,

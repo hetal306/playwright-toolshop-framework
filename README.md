@@ -37,11 +37,10 @@ testers by Testsmith (Angular UI, Laravel REST API).
 - `baseURL` can be changed with the `BASE_URL` environment variable
 - HTML report, plus a screenshot on failure
 - Retries in CI: a failed test runs again up to 2 times. The first retry records a trace, and a test that
-  only passes on a retry is reported as "flaky"
+  only passes on a retry is reported as "flaky" and still turns CI red
 - ESLint with TypeScript and Playwright rules (missing `await`, forgotten `test.only`, hard waits)
   and a TypeScript type check
-- GitHub Actions: every push runs the type check and lint, starts Toolshop in Docker with a freshly
-  seeded database, runs the tests against it and uploads the HTML report as an artifact
+- GitHub Actions for every pull request and every push to `main` (see "The CI pipeline")
 
 ## Where the tests run
 
@@ -59,6 +58,15 @@ npm run toolshop:up                              # start Toolshop and seed the d
 BASE_URL=http://localhost:4200 API_URL=http://localhost:8091 npm test
 npm run toolshop:down
 ```
+
+## The CI pipeline
+
+1. **Type check and lint**: a mistake here stops the run within seconds.
+2. **Tests, split over 2 machines** (sharding): each starts its own Toolshop with a freshly seeded database
+   and runs half of the tests in Microsoft's Playwright Docker image (`docker/playwright.sh`). The image
+   contains the browsers, Linux packages and fonts, so nothing has to be installed and the visual tests always
+   see the same fonts.
+3. **HTML report**: the partial reports are merged into one, kept as artifact `playwright-report` for 14 days.
 
 ## Visual comparison
 
@@ -211,8 +219,10 @@ api/                   API helpers used for test data (register, log in)
 test-data/             made-up users (`newCustomer()`, an unknown user), product names, known
                        accessibility violations
 compose.yaml           Toolshop in Docker: database, API, nginx, UI
+docker/playwright.sh   runs a command in the Playwright Docker image (used in CI)
 docker/nginx.conf      nginx in front of the Toolshop API (port 8091)
 .github/workflows/     CI pipeline
+.github/actions/       steps shared by the CI jobs: dependencies, Toolshop, Playwright image
 ```
 
 ## Roadmap
