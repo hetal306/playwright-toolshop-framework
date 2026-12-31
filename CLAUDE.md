@@ -345,7 +345,7 @@ Step 11 done (first worked on in a branch, `visual-tests`, so `main` never ran w
   photos** (Toolshop's licence). A Playwright container on the Mac is no alternative: the Mac tests the public
   site, whose `styles.css`, login CSS and home template differ from release 2.5.
 - Project `visual` (`tests/visual/`, only defined when `CI` is set; references in `tests/visual/references/`,
-  no platform suffix; `hide-widgets.css` hides the sales feed and chat widgets). No pixel tolerance on purpose:
+  no platform suffix; `screenshot.css` hides the sales feed and chat widgets and sets the font). No pixel tolerance on purpose:
   a price of $12.60 instead of $12.50 differs by only 3 pixels.
 - `visual.spec.ts` (4): login form, login form with errors, product card (fully mocked `singleProductList` +
   grey picture via `replaceProductPhotos`), cart table (waits until the "added" message is gone, ~5 s).
@@ -355,7 +355,7 @@ Step 11 done (first worked on in a branch, `visual-tests`, so `main` never ran w
 - Stable: 20 runs on Linux in CI against the new references. Make-it-fail (trial references on the Mac):
   2 px button padding, paler "Out of stock", price 12.6 → each fails; missing reference → "A snapshot doesn't
   exist".
-- New references may be needed after a Playwright update (new browser build), a new runner image (fonts) or a
+- New references may be needed after a Playwright update (new browser build), a new Playwright image (fonts) or a
   new Toolshop tag.
 
 Step 12 done:
@@ -376,11 +376,31 @@ Step 12 done:
 - Stable: firefox + webkit `--repeat-each=3` (150 runs + setup). Make-it-fail: the sold-out product itself
   (+ button disabled → click timeout).
 
-## NEXT STEP: Step 13 — GitHub Actions extended
+## IN PROGRESS: Step 13 — GitHub Actions extended (branch `ci-pipeline`)
 
-Separate lint/type check job, sharding, merged HTML report (blob reports) as one artifact. Each shard needs its
-own Toolshop (start ~30 s) and runs `setup` itself: measure whether sharding is worth it for this suite size.
-Decide with me whether flaky tests should fail CI (`failOnFlakyTests`).
+- **Decided with me: flaky tests make CI fail** (`failOnFlakyTests: isCI`; checked with a temporary flaky test:
+  exit code 1, without the setting 0) and **CI runs the tests in Microsoft's Playwright image** instead of
+  `playwright install --with-deps`: Ubuntu's package server once delivered the 140 MB of packages at 176 kB/s
+  (install step 14 min instead of 43 s).
+- `docker/playwright.sh <command>`: image `mcr.microsoft.com/playwright:v<installed version>-resolute` (Ubuntu
+  26.04, Node 26, ~1.1 GB), host network (the UI calls `localhost:8091`), project mounted at the same path.
+- `tests.yml`: `checks` (type check, lint) → `tests` (matrix, 2 shards, `fail-fast: false`, blob reports) →
+  `report` (`merge-reports --reporter=html,github`, artifact `playwright-report`). Manual run with
+  `update_references=true` runs `checks` + `references` instead. Shared steps: `.github/actions/prepare`.
+- Reporter in CI: list + blob; locally list + html.
+- `merge-reports` refuses blob reports recorded in different folders ("different test directories"): fine in CI
+  (same path on both machines), a trap when trying shards locally in two copies of the project.
+- Checked on the Mac in the image against the public site: both shards passed (44 + 44, no `visual`), merge of
+  two shards OK, a failing test ends with exit code 1 and appears as an annotation. The 4 visual tests fail
+  there: the image falls back to another font than GitHub's runner (visible in the letters), so the references
+  must be renewed in CI.
+- **Found while looking at the new references:** the image's `system-ui`/`sans-serif` is WenQuanYi Zen Hei, which
+  has no bold: bold and normal text gave identical pictures. → `tests/visual/screenshot.css` (was
+  `hide-widgets.css`) sets Liberation Sans. Make-it-fail: login button with normal weight → 173 pixels differ.
+- Before (1 machine, Dec 2026): Toolshop 37 s, browsers 43 s, 91 tests 95 s with 2 workers.
+- New visual references from CI run 52984309051 (20 repeat runs passed); preparing a machine (dependencies, Toolshop,
+  image) took 49 s in the first run.
+- Still open: first full CI run (pull request), measured times.
 
 ## Roadmap
 

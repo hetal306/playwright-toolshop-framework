@@ -1,0 +1,22 @@
+name: Prepare test run
+description: Installs the dependencies, starts Toolshop with a fresh database and downloads the Playwright image
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 26
+        cache: npm
+
+    - name: Install dependencies
+      shell: bash
+      run: npm ci
+
+    - name: Start Toolshop, download the Playwright image
+      shell: bash
+      run: |
+        docker/playwright.sh pull &
+        pull=$!
+        npm run toolshop:up
+        wait $pull

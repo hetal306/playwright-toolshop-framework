@@ -8,7 +8,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // The retry records a trace, but a test that only passes on a retry still turns CI red.
+  failOnFlakyTests: isCI,
+  // CI runs the tests on several machines; their partial (blob) reports are merged into one HTML report.
+  reporter: isCI ? [['list'], ['blob']] : [['list'], ['html', { open: 'never' }]],
 
   use: {
     baseURL: baseUrl,
@@ -61,7 +64,7 @@ export default defineConfig({
             name: 'visual',
             testDir: './tests/visual',
             snapshotPathTemplate: '{testDir}/references/{arg}{ext}',
-            expect: { toHaveScreenshot: { stylePath: './tests/visual/hide-widgets.css' } },
+            expect: { toHaveScreenshot: { stylePath: './tests/visual/screenshot.css' } },
             use: { ...devices['Desktop Chrome'] },
           },
         ]
