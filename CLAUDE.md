@@ -398,7 +398,9 @@ Step 12 done:
   has no bold: bold and normal text gave identical pictures. → `tests/visual/screenshot.css` (was
   `hide-widgets.css`) sets Liberation Sans. Make-it-fail: login button with normal weight → 173 pixels differ.
 - Before (1 machine, Dec 2026): Toolshop 37 s, browsers 43 s, 91 tests 95 s with 2 workers.
-- Still open: new visual references from CI, first full CI run on the branch, measured times.
+- New visual references from CI run 52984309051 (20 repeat runs passed); preparing a machine (dependencies, Toolshop,
+  image) took 49 s in the first run.
+- Still open: first full CI run (pull request), measured times.
 
 ## Roadmap
 
