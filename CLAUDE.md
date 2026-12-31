@@ -66,7 +66,7 @@ correctly and how often it hides a real bug.
 | Layer | Choice |
 | --- | --- |
 | Runtime | Node.js 26 LTS (26.15.0) via Homebrew |
-| Test runner | @playwright/test 1.66.0 |
+| Test runner | @playwright/test 1.66.1 |
 | Language | TypeScript **6.0.x** — not 7.x: typescript-eslint 8.76 supports TypeScript < 6.1 only |
 | Lint | ESLint 10.x, typescript-eslint 8.76, eslint-plugin-playwright 2.12 |
 | Accessibility | @axe-core/playwright 4.14 |
@@ -74,7 +74,7 @@ correctly and how often it hides a real bug.
 | CI | GitHub Actions |
 | Package manager | npm (commit `package-lock.json`, CI uses `npm ci`) |
 
-## Current state — Steps 0–11 done, Step 12 next (Dec 2026)
+## Current state — Steps 0–12 done, Step 13 next (Dec 2026)
 
 Repo: `hetal306/playwright-toolshop-framework` on GitHub (public), branch `main`, pushed with
 `gh repo create --public --source=. --push` (Dec 2026). CI: `.github/workflows/tests.yml`.
@@ -358,11 +358,29 @@ Step 11 done (first worked on in a branch, `visual-tests`, so `main` never ran w
 - New references may be needed after a Playwright update (new browser build), a new runner image (fonts) or a
   new Toolshop tag.
 
-## NEXT STEP: Step 12 — Chrome, Firefox, WebKit
+Step 12 done:
+- @playwright/test ^1.66.1 (Chromium 161, Firefox 162, WebKit 27.2). Check the visual tests after such an update.
+- Projects `firefox` (Desktop Firefox) and `webkit` (Desktop Safari) next to `chromium`: same `tests/ui`, all
+  depend on `setup` (one saved login for all three). `visual` stays Chromium only, `api` runs once.
+  87 tests locally, 91 in CI. No test needed a browser-specific change.
+- Workers: Playwright's default (half the CPU cores: 5 on the Mac). Retries: 0 locally, 2 in CI. Checked with a
+  temporary test that fails first: reported as "flaky", trace.zip recorded on retry 1 in all three browsers.
+  A flaky test does not fail the run: look at the report.
+- Login lifetime (5 min) is enough: in a 52 s run the saved login was used at most 44 s after setup.
+- **Found: "Combination Pliers" was sold out on the public site** (orders of other users), so cart and a11y cart
+  tests failed in every browser. → No fixed product on the public site: `HomePage.availableCards` (no
+  `out-of-stock` label, no `eco-badge`) and `openAvailableProduct()` (returns the name). `test-data/products.ts`
+  now `seededProduct`, only for the visual cart test (fresh DB in CI).
+- Eco discount: 5% off the cart total if more than half of the items have CO2 rating A or B (2.5
+  `cart.component.ts`), hence the eco-badge filter.
+- Stable: firefox + webkit `--repeat-each=3` (150 runs + setup). Make-it-fail: the sold-out product itself
+  (+ button disabled → click timeout).
 
-Run the UI tests in Firefox and WebKit too (visual tests stay Chromium only), check workers and retries,
-trace on first retry. Watch: the saved login lives 5 minutes, the run gets longer. Playwright 1.66.1 is out
-(1.66.0 installed): updating may need new visual references.
+## NEXT STEP: Step 13 — GitHub Actions extended
+
+Separate lint/type check job, sharding, merged HTML report (blob reports) as one artifact. Each shard needs its
+own Toolshop (start ~30 s) and runs `setup` itself: measure whether sharding is worth it for this suite size.
+Decide with me whether flaky tests should fail CI (`failOnFlakyTests`).
 
 ## Roadmap
 
@@ -378,7 +396,7 @@ trace on first retry. Watch: the saved login lives 5 minutes, the run gets longe
 9. Network mocking (`page.route`) ✅
 10. Accessibility checks (axe) ✅
 11. Visual comparison (stable areas, Linux baselines) ✅
-12. Chrome/Firefox/WebKit, parallel workers, retries, trace on first retry
+12. Chrome/Firefox/WebKit, parallel workers, retries, trace on first retry ✅
 13. GitHub Actions extended: lint job, all browsers, sharding, merged HTML report as artifact
 14. README polish, green CI, push
 - Later: AI test agents experiment (planted bugs, broken locators, measured repair vs. hidden bug)
@@ -405,7 +423,7 @@ trace on first retry. Watch: the saved login lives 5 minutes, the run gets longe
 npm ci                        # install exact versions from package-lock.json
 npx playwright install        # browsers for the installed Playwright version
 npm test                      # run all tests
-npx playwright test --project=api   # API tests only (chromium = UI)
+npx playwright test --project=api   # API tests only (chromium, firefox, webkit = UI)
 npm run test:ui               # UI mode
 npm run report                # open last HTML report
 npm run typecheck             # tsc --noEmit

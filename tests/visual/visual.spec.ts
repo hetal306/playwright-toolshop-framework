@@ -1,6 +1,6 @@
 import { test, expect } from '../../fixtures';
 import { mockProductList, replaceProductPhotos, singleProductList } from '../../mocks/products';
-import { inStockProduct } from '../../test-data/products';
+import { seededProduct } from '../../test-data/products';
 
 // Only small areas without Toolshop's logo and product photos: the reference images are in a public repo.
 test.describe('Visual comparison', () => {
@@ -30,7 +30,7 @@ test.describe('Visual comparison', () => {
 
   test('cart table with one product', async ({ homePage, productPage, cartPage }) => {
     await homePage.open();
-    await homePage.openProduct(inStockProduct);
+    await homePage.openProduct(seededProduct);
     await productPage.addToCart();
     await productPage.header.cartLink.click();
     await expect(cartPage.total).toBeVisible();

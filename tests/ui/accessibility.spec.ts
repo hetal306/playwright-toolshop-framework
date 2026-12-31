@@ -1,5 +1,4 @@
 import { test, expect } from '../../fixtures';
-import { inStockProduct } from '../../test-data/products';
 
 // Each test waits for the page's main content before scanning: axe only checks what is rendered.
 // Known Toolshop violations (test-data/known-a11y-violations.ts) are listed in the report, not failed.
@@ -13,15 +12,15 @@ test.describe('Accessibility (WCAG 2.1 AA, axe)', () => {
 
   test('product page has no new violations', async ({ homePage, productPage, scanForNewViolations }) => {
     await homePage.open();
-    await homePage.openProduct(inStockProduct);
-    await expect(productPage.name).toHaveText(inStockProduct);
+    const productName = await homePage.openAvailableProduct();
+    await expect(productPage.name).toHaveText(productName);
 
     expect(await scanForNewViolations()).toEqual([]);
   });
 
   test('cart page has no new violations', async ({ homePage, productPage, cartPage, scanForNewViolations }) => {
     await homePage.open();
-    await homePage.openProduct(inStockProduct);
+    await homePage.openAvailableProduct();
     await productPage.addToCart();
     await expect(productPage.header.cartQuantity).toHaveText('1');
     await productPage.header.cartLink.click();

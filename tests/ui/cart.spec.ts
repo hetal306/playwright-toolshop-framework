@@ -1,5 +1,4 @@
 import { test, expect } from '../../fixtures';
-import { inStockProduct } from '../../test-data/products';
 import { formatPrice, parsePrice } from '../../utils/price';
 
 test.describe('Cart', () => {
@@ -9,8 +8,8 @@ test.describe('Cart', () => {
     cartPage,
   }) => {
     await homePage.open();
-    await homePage.openProduct(inStockProduct);
-    await expect(productPage.name).toHaveText(inStockProduct);
+    const productName = await homePage.openAvailableProduct();
+    await expect(productPage.name).toHaveText(productName);
     const unitPrice = parsePrice(await productPage.unitPrice.innerText());
 
     await productPage.increaseQuantityTo(2);
@@ -21,7 +20,7 @@ test.describe('Cart', () => {
     await expect(productPage.header.cartQuantity).toHaveText('2');
 
     await productPage.header.cartLink.click();
-    const line = cartPage.line(inStockProduct);
+    const line = cartPage.line(productName);
     await expect(line.quantity).toHaveValue('2');
     await expect(line.price).toHaveText(formatPrice(unitPrice));
     await expect(line.lineTotal).toHaveText(formatPrice(unitPrice * 2));

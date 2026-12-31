@@ -40,8 +40,8 @@ jobs:
       - name: Start Toolshop and seed the database
         run: npm run toolshop:up
 
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Run tests
         if: ${{ !inputs.update_references }}

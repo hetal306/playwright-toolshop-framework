@@ -41,6 +41,18 @@ export default defineConfig({
       dependencies: ['setup'],
       use: { ...devices['Desktop Chrome'] },
     },
+    {
+      name: 'firefox',
+      testDir: './tests/ui',
+      dependencies: ['setup'],
+      use: { ...devices['Desktop Firefox'] },
+    },
+    {
+      name: 'webkit',
+      testDir: './tests/ui',
+      dependencies: ['setup'],
+      use: { ...devices['Desktop Safari'] },
+    },
     // Reference images show Toolshop 2.5 rendered on the CI's Linux. The public site has other styles and
     // macOS draws fonts differently, so comparing anywhere else would always fail.
     ...(isCI
