@@ -345,7 +345,7 @@ Step 11 done (first worked on in a branch, `visual-tests`, so `main` never ran w
   photos** (Toolshop's licence). A Playwright container on the Mac is no alternative: the Mac tests the public
   site, whose `styles.css`, login CSS and home template differ from release 2.5.
 - Project `visual` (`tests/visual/`, only defined when `CI` is set; references in `tests/visual/references/`,
-  no platform suffix; `hide-widgets.css` hides the sales feed and chat widgets). No pixel tolerance on purpose:
+  no platform suffix; `screenshot.css` hides the sales feed and chat widgets and sets the font). No pixel tolerance on purpose:
   a price of $12.60 instead of $12.50 differs by only 3 pixels.
 - `visual.spec.ts` (4): login form, login form with errors, product card (fully mocked `singleProductList` +
   grey picture via `replaceProductPhotos`), cart table (waits until the "added" message is gone, ~5 s).
@@ -394,6 +394,9 @@ Step 12 done:
   two shards OK, a failing test ends with exit code 1 and appears as an annotation. The 4 visual tests fail
   there: the image falls back to another font than GitHub's runner (visible in the letters), so the references
   must be renewed in CI.
+- **Found while looking at the new references:** the image's `system-ui`/`sans-serif` is WenQuanYi Zen Hei, which
+  has no bold: bold and normal text gave identical pictures. → `tests/visual/screenshot.css` (was
+  `hide-widgets.css`) sets Liberation Sans. Make-it-fail: login button with normal weight → 173 pixels differ.
 - Before (1 machine, Dec 2026): Toolshop 37 s, browsers 43 s, 91 tests 95 s with 2 workers.
 - Still open: new visual references from CI, first full CI run on the branch, measured times.
 

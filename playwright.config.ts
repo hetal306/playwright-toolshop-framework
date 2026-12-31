@@ -64,7 +64,7 @@ export default defineConfig({
             name: 'visual',
             testDir: './tests/visual',
             snapshotPathTemplate: '{testDir}/references/{arg}{ext}',
-            expect: { toHaveScreenshot: { stylePath: './tests/visual/hide-widgets.css' } },
+            expect: { toHaveScreenshot: { stylePath: './tests/visual/screenshot.css' } },
             use: { ...devices['Desktop Chrome'] },
           },
         ]

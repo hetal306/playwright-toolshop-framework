@@ -1,0 +1,11 @@
+/* Floating widgets with live content (sales feed, chat) that can cover the photographed area. */
+app-live-activity-widget,
+app-chat-widget {
+  display: none !important;
+}
+
+/* The default font in the Playwright image has no bold, so bold and normal text would look the same. */
+:root,
+body {
+  --bs-body-font-family: 'Liberation Sans' !important;
+}
